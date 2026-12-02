@@ -6,6 +6,7 @@ All notable changes to this repo are documented here. This project follows [Sema
 
 ### Added
 
+- `aws-architecture-diagram`: turns a proposal, design doc, notes, or a prompt into a top-level AWS architecture diagram. `scripts/render_diagram.py` draws PNG, SVG, and draw.io from a small JSON spec (nested zones that size themselves, orthogonal arrows with lanes, numbered steps, a failure path) using only the standard library. `scripts/fetch_icons.py` downloads the standard AWS icons and generic line icons on demand from open packages, so no icon is stored in the repo. `references/design-rules.md` sets what goes on the diagram, on an arrow, or in a notes table, plus label, layout, and check-against-source rules.
 - `developer-handover-from-proposal`: turns a client proposal or SOW into a developer handover Word document of about 3 pages, with a fixed seven-section structure (`references/skeleton.md`), an extraction checklist, FIXED / RECOMMENDED / OPEN / POST-PROPOSAL tagging, an ownership table, and checkable tests. `scripts/build_handover.py` builds the .docx through pandoc with a styled reference document, using only the standard library.
 - `writing-technical-documentation`: one overall technical document as the default for a vague request (`references/types/technical-document.md`), with a table of contents built from the developer's own outline or a default by project kind (`references/outlines.md`).
 - `assets/templates/docs-brief.md`, an editable intake file the agent writes and the developer edits before drafting.

@@ -1,0 +1,498 @@
+{
+  "title": "Document Q&A Service: Architecture Overview",
+  "nodes": [
+    {
+      "id": "user",
+      "label": "User",
+      "icon": "lucide:user",
+      "at": [
+        0,
+        0
+      ]
+    },
+    {
+      "id": "app",
+      "label": "Client App",
+      "icon": "lucide:monitor",
+      "at": [
+        0,
+        1.6
+      ]
+    },
+    {
+      "id": "sources",
+      "label": "Knowledge Sources",
+      "icon": "lucide:file-text",
+      "at": [
+        0,
+        2.75
+      ]
+    },
+    {
+      "id": "auth",
+      "label": "Auth and\nOrg Scope",
+      "icon": "lucide:shield-check",
+      "at": [
+        1.85,
+        1.6
+      ]
+    },
+    {
+      "id": "answer",
+      "label": "Answer API",
+      "icon": "lucide:send",
+      "at": [
+        2.64,
+        0
+      ]
+    },
+    {
+      "id": "ingest",
+      "label": "Ingest API",
+      "icon": "lucide:log-in",
+      "at": [
+        2.64,
+        1.0
+      ]
+    },
+    {
+      "id": "feedback_api",
+      "label": "Feedback API",
+      "icon": "lucide:pencil",
+      "at": [
+        2.64,
+        2.3
+      ]
+    },
+    {
+      "id": "validate",
+      "label": "Input\nValidation",
+      "icon": "lucide:circle-check",
+      "at": [
+        3.71,
+        1.0
+      ]
+    },
+    {
+      "id": "retrieve",
+      "label": "Retrieval",
+      "icon": "lucide:search",
+      "at": [
+        4.71,
+        1.0
+      ]
+    },
+    {
+      "id": "rules",
+      "label": "Rules\nEngine",
+      "icon": "lucide:cpu",
+      "at": [
+        5.71,
+        1.0
+      ]
+    },
+    {
+      "id": "reason",
+      "label": "Reasoning\nAgents",
+      "icon": "lucide:brain",
+      "at": [
+        6.71,
+        1.0
+      ]
+    },
+    {
+      "id": "adapter",
+      "label": "Model\nAdapter",
+      "icon": "lucide:activity",
+      "at": [
+        7.71,
+        1.0
+      ]
+    },
+    {
+      "id": "handler",
+      "label": "Feedback\nHandler",
+      "icon": "lucide:git-merge",
+      "at": [
+        6.71,
+        2.3
+      ]
+    },
+    {
+      "id": "os",
+      "label": "Amazon\nOpenSearch",
+      "icon": "aws:analytics/amazon-opensearch-service",
+      "at": [
+        9.4,
+        -0.57
+      ]
+    },
+    {
+      "id": "cw",
+      "label": "Amazon\nCloudWatch",
+      "icon": "aws:management/cloudwatch",
+      "at": [
+        9.4,
+        0.22
+      ]
+    },
+    {
+      "id": "bedrock",
+      "label": "Amazon\nBedrock",
+      "icon": "aws:ml/bedrock",
+      "at": [
+        9.4,
+        1.0
+      ]
+    },
+    {
+      "id": "ddb",
+      "label": "Amazon\nDocumentDB",
+      "icon": "aws:database/documentdb-mongodb-compatibility",
+      "at": [
+        9.4,
+        2.3
+      ]
+    },
+    {
+      "id": "cicd",
+      "label": "CI/CD Pipeline",
+      "icon": "aws:devtools/codepipeline",
+      "at": [
+        1.6,
+        4.3
+      ]
+    }
+  ],
+  "zones": [
+    {
+      "id": "client",
+      "label": "Client Environment",
+      "style": "external",
+      "contains": [
+        "user",
+        "app",
+        "sources"
+      ]
+    },
+    {
+      "id": "api",
+      "label": "API Layer",
+      "style": "api",
+      "contains": [
+        "auth",
+        "answer",
+        "ingest",
+        "feedback_api"
+      ]
+    },
+    {
+      "id": "pipe",
+      "label": "Orchestration Pipeline",
+      "style": "pipeline",
+      "title_side": "bottom",
+      "contains": [
+        "validate",
+        "retrieve",
+        "rules",
+        "reason",
+        "adapter",
+        "handler"
+      ]
+    },
+    {
+      "id": "svc",
+      "label": "Service on EC2",
+      "style": "compute",
+      "icon": "aws:compute/ec2",
+      "contains": [
+        "api",
+        "pipe"
+      ]
+    },
+    {
+      "id": "env",
+      "label": "Dev and Test Environments (x2)",
+      "style": "env",
+      "contains": [
+        "svc",
+        "os",
+        "cw",
+        "bedrock",
+        "ddb"
+      ]
+    },
+    {
+      "id": "aws",
+      "label": "AWS Cloud, US Region (encrypted at rest and in transit)",
+      "style": "aws",
+      "contains": [
+        "env",
+        "cicd"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "user",
+      "to": "app",
+      "label": "Use app",
+      "both": true,
+      "out_side": "bottom",
+      "in_side": "top",
+      "out_off": -50,
+      "in_off": -50
+    },
+    {
+      "from": "app",
+      "to": "auth",
+      "step": 1,
+      "label": "Request",
+      "out_off": -30,
+      "in_off": -30
+    },
+    {
+      "from": "app",
+      "to": "auth",
+      "step": 7,
+      "label": "Feedback",
+      "out_off": 30,
+      "in_off": 30
+    },
+    {
+      "from": "auth",
+      "to": "ingest",
+      "out_off": -25
+    },
+    {
+      "from": "auth",
+      "to": "feedback_api",
+      "out_off": 25
+    },
+    {
+      "from": "ingest",
+      "to": "validate",
+      "step": 2,
+      "label": "Validate"
+    },
+    {
+      "from": "validate",
+      "to": "retrieve",
+      "step": 3,
+      "label": "Segments"
+    },
+    {
+      "from": "retrieve",
+      "to": "rules",
+      "step": 4,
+      "label": "Matched"
+    },
+    {
+      "from": "rules",
+      "to": "reason",
+      "step": 4,
+      "label": "Unresolved",
+      "same_step": true
+    },
+    {
+      "from": "reason",
+      "to": "adapter",
+      "label": "Minimal context"
+    },
+    {
+      "from": "feedback_api",
+      "to": "handler"
+    },
+    {
+      "from": "handler",
+      "to": "reason",
+      "step": 8,
+      "label": "Re-run dependents",
+      "out_side": "top",
+      "in_side": "bottom",
+      "out_off": -20,
+      "in_off": -20,
+      "label_at": [
+        6.28,
+        1.98
+      ]
+    },
+    {
+      "from": "reason",
+      "to": "answer",
+      "step": 6,
+      "label": "Answer, next question",
+      "out_side": "top",
+      "in_side": "right",
+      "in_off": -20,
+      "via": [
+        [
+          null,
+          "in"
+        ]
+      ],
+      "label_at": [
+        6.0,
+        -0.12
+      ]
+    },
+    {
+      "from": "retrieve",
+      "to": "answer",
+      "label": "Fallback: gap report",
+      "style": "alert",
+      "out_side": "top",
+      "out_off": -25,
+      "in_side": "right",
+      "in_off": 20,
+      "via": [
+        [
+          null,
+          "in"
+        ]
+      ]
+    },
+    {
+      "from": "answer",
+      "to": "app",
+      "step": 6,
+      "label": "Review package",
+      "same_step": true,
+      "out_side": "left",
+      "in_side": "top",
+      "in_off": 80
+    },
+    {
+      "from": "retrieve",
+      "to": "os",
+      "step": 3,
+      "label": "Targeted query",
+      "both": true,
+      "same_step": true,
+      "out_side": "top",
+      "out_off": 25,
+      "in_side": "left",
+      "via": [
+        [
+          null,
+          "in"
+        ]
+      ]
+    },
+    {
+      "from": "adapter",
+      "to": "bedrock",
+      "label": "Model call",
+      "both": true
+    },
+    {
+      "from": "adapter",
+      "to": "cw",
+      "label": "Tokens, latency, cost",
+      "out_side": "top",
+      "in_side": "left",
+      "via": [
+        [
+          null,
+          "in"
+        ]
+      ]
+    },
+    {
+      "from": "validate",
+      "to": "ddb",
+      "step": 2,
+      "label": "Observations",
+      "same_step": true,
+      "out_side": "bottom",
+      "in_side": "left",
+      "in_off": 30,
+      "via": [
+        [
+          null,
+          1.78
+        ],
+        [
+          8.75,
+          null
+        ],
+        [
+          null,
+          "in"
+        ]
+      ]
+    },
+    {
+      "from": "reason",
+      "to": "ddb",
+      "step": 5,
+      "label": "Proposals",
+      "out_side": "bottom",
+      "out_off": 30,
+      "in_side": "left",
+      "in_off": -30,
+      "via": [
+        [
+          null,
+          1.61
+        ],
+        [
+          8.96,
+          null
+        ],
+        [
+          null,
+          "in"
+        ]
+      ],
+      "label_at": [
+        8.55,
+        1.5
+      ]
+    },
+    {
+      "from": "handler",
+      "to": "ddb",
+      "step": 8,
+      "label": "Feedback",
+      "same_step": true,
+      "out_side": "right",
+      "out_off": 30,
+      "in_side": "left",
+      "in_off": 0
+    },
+    {
+      "from": "sources",
+      "to": "os",
+      "label": "Load versioned content",
+      "out_side": "right",
+      "in_side": "right",
+      "via": [
+        [
+          0.45,
+          null
+        ],
+        [
+          null,
+          3.2
+        ],
+        [
+          9.96,
+          null
+        ],
+        [
+          null,
+          "in"
+        ]
+      ]
+    },
+    {
+      "from": "cicd",
+      "to": "svc",
+      "label": "Deploy",
+      "style": "dashed",
+      "out_side": "right",
+      "in_side": "bottom"
+    }
+  ]
+}

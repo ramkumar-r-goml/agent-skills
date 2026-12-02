@@ -57,6 +57,17 @@ Used for the additions planned in `references/slop-catalog.md`. Each new pattern
 | [Agent Skills specification](https://agentskills.io/specification) and vendor skill docs | Not checked | memory | Idea only: format limits |
 | arXiv 2602.11988; GitHub blog on agents.md; agents.md; llmstxt.org; AWS prescriptive guidance; DORA; OpenAPI best practices; pandoc manual | Mixed | memory | Facts and findings cited, no text used |
 
+## Added: AWS architecture diagrams
+
+Used by `skills/aws-architecture-diagram/`. Icons are fetched at run time into a user cache and are never committed, because the AWS icon terms forbid modified copies and this repo's rules say not to copy no-derivatives material.
+
+| Source | License | Checked | What was taken |
+|---|---|---|---|
+| [diagrams](https://pypi.org/project/diagrams/) (mingrammer) wheel, `resources/aws` | MIT for the package. The images are AWS Architecture Icons under AWS's icon terms | page (PyPI wheel inspected) | Nothing stored. The script downloads the wheel and reads the icons at run time |
+| [awslabs/aws-icons-for-plantuml](https://github.com/awslabs/aws-icons-for-plantuml) | Icons CC BY-ND 2.0, code MIT | page (`README.md`, `LICENSE`) | Nothing stored. Fallback pack downloaded at run time |
+| [lucide-static](https://www.npmjs.com/package/lucide-static) | ISC | memory | Nothing stored. Generic line icons downloaded at run time and recolored by the renderer, which ISC allows |
+| AWS Architecture Icons terms | AWS's own terms | memory | Idea only: free for architecture diagrams, use unmodified, no implied endorsement. Confirm on the AWS Architecture Icons page before a public release |
+
 ## Attribution text
 
 Nothing is copied verbatim, so no license here requires a notice. The `NOTICE` file credits the two adapted templates and the pattern sources as a courtesy.
