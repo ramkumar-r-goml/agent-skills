@@ -30,8 +30,16 @@ ICON = 110          # AWS icons, px
 ICON_GENERIC = 96   # line icons, px
 CHAR_W = 8.6        # estimated width of one label character at 16 px
 LABEL_LINE = 24
+PAD = 10            # clear space kept around an icon and around its label
+GAP = 10            # distance between an arrow end and the padded icon or label
+HOP = 9             # radius of the jump where one line crosses another
+CLEAR = 16          # minimum distance from an edge label to any line or container border
+BADGE = 40          # size of the group icon in a container corner
 ZONE_STYLES = {
     "aws": ("#232F3E", "#FFFFFF", ""),
+    "region": ("#00A4A6", "#FFFFFF", "10 7"),
+    "vpc": ("#8C4FFF", "#FFFFFF", ""),
+    "account": ("#E7157B", "#FFFFFF", ""),
     "env": ("#7D8998", "#F7F8F9", "10 7"),
     "compute": ("#ED7100", "#FFF8F0", ""),
     "api": ("#1D8102", "#F2FAF0", ""),
@@ -39,6 +47,14 @@ ZONE_STYLES = {
     "external": ("#3B48CC", "#F3F5FF", ""),
     "data": ("#8C4FFF", "#F8F5FF", ""),
     "neutral": ("#7D8998", "#FFFFFF", ""),
+}
+# Official group icons, drawn in the top-left corner of the container. A container can set "icon"
+# itself, or "icon": "none" to hide the default.
+GROUP_ICONS = {
+    "aws": "plantuml:Groups/AWSCloud",
+    "region": "plantuml:Groups/Region",
+    "vpc": "plantuml:Groups/VPC",
+    "account": "plantuml:Groups/AWSAccount",
 }
 EDGE_STYLES = {"solid": (INK, ""), "dashed": (INK, "10 7"), "alert": ("#C7131F", "10 7")}
 SIDES = ("left", "right", "top", "bottom")
@@ -48,6 +64,32 @@ MAX_LABEL = 28
 
 class SpecError(Exception):
     pass
+
+
+def zone_icon_file(z):
+    """File of the group icon for a container, or None. Official group icons are the default."""
+    ref = z["icon"] if "icon" in z else GROUP_ICONS.get(z.get("style", "neutral"))
+    if not ref or ref == "none":
+        return None
+    try:
+        return fetch_icons.resolve(ref)
+    except ValueError:
+        return None
+
+
+def overlap(a, b, grow=0.0):
+    """True when rectangles (x0, y0, x1, y1) a and b, with b grown by grow, overlap."""
+    return a[2] > b[0] - grow and a[0] < b[2] + grow and a[3] > b[1] - grow and a[1] < b[3] + grow
+
+
+def seg_hits(a, b, r, grow=0.0):
+    """True when the horizontal or vertical segment a-b touches rectangle r grown by grow."""
+    return overlap((min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1])), r, grow)
+
+
+def box_sides(b):
+    x0, y0, x1, y1 = b
+    return [((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0))]
 
 
 # ---------------------------------------------------------------- spec
@@ -91,6 +133,10 @@ def validate(spec):
         if z.get("style", "neutral") not in ZONE_STYLES and not z.get("color"):
             errs.append("zone %r has unknown style %r" % (z["id"], z.get("style")))
     seen_step = {}
+    numbered = set()
+    for e in spec.get("edges", []):
+        if e.get("step"):
+            numbered.update([e.get("from"), e.get("to")])
     for e in spec.get("edges", []):
         for end in ("from", "to"):
             if e.get(end) not in ids:
@@ -104,11 +150,17 @@ def validate(spec):
         if max([len(x) for x in label.split("\n")] or [0]) > MAX_LABEL:
             warns.append("edge %s->%s label is long; keep arrow labels to 2 to 5 words" % (e["from"], e["to"]))
         step = str(e.get("step", ""))
+        name = "%s->%s" % (e.get("from"), e.get("to"))
         if step:
-            key = (step, e.get("from"))
-            if step in seen_step and seen_step[step] != e.get("from") and not e.get("same_step"):
-                warns.append("step number %s is used on more than one source node; add same_step: true if intended" % step)
-            seen_step.setdefault(step, e.get("from"))
+            if step in seen_step:
+                warns.append("step %s is used on %s and %s; give parallel arrows sub-steps such as 2a and 2b" % (step, seen_step[step], name))
+            seen_step.setdefault(step, name)
+            if e.get("same_step"):
+                warns.append("edge %s: same_step is no longer needed; use sub-steps such as 2a and 2b" % name)
+        elif e.get("both"):
+            warns.append("edge %s: a two-way arrow with no step hides separate request and reply steps; use two one-way arrows, or give the call one step number" % name)
+        elif (e.get("style", "solid") != "alert" and e.get("from") in numbered and e.get("to") in numbered):
+            warns.append("edge %s has no step number but joins two numbered steps; number it (for example 5a, 5b)" % name)
     edges = spec.get("edges", [])
     if edges and sum(1 for e in edges if not e.get("label")) > 0.4 * len(edges):
         warns.append("more than 40% of arrows have no label; label each arrow with the data or action it carries")
@@ -162,6 +214,29 @@ class Layout:
             return (x - w / 2, y - s / 2 - len(lines) * LABEL_LINE - 8, x + w / 2, y + s / 2)
         return (x - w / 2, y - s / 2, x + w / 2, y + s / 2 + 8 + len(lines) * LABEL_LINE)
 
+    def keepouts(self, i, grow=PAD):
+        """The icon and its label as two rectangles, each grown by grow. No line may enter them."""
+        n = self.nodes[i]
+        x, y = self.pos[i]
+        s = n["_size"]
+        lines = self.label_lines(n)
+        out = [(x - s / 2 - grow, y - s / 2 - grow, x + s / 2 + grow, y + s / 2 + grow)]
+        if lines:
+            w = max(len(l) for l in lines) * CHAR_W
+            hh = len(lines) * LABEL_LINE
+            top = y - s / 2 - 8 - hh if n.get("label_side") == "top" else y + s / 2 + 8
+            out.append((x - w / 2 - grow, top - grow, x + w / 2 + grow, top + hh + grow))
+        return out
+
+    def inside(self, zid):
+        """Ids of every node and container held by a container, at any depth."""
+        found = set()
+        for m in self.zones[zid].get("contains", []):
+            found.add(m)
+            if m in self.zones:
+                found |= self.inside(m)
+        return found
+
     def zone_box(self, zid, stack):
         if zid in self.boxes:
             return self.boxes[zid]
@@ -179,7 +254,7 @@ class Layout:
         bottom_title = 40 if z.get("title_side") == "bottom" else 0
         box = (min(p[0] for p in parts) - pad - extra[0], min(p[1] for p in parts) - pad - title - extra[1],
                max(p[2] for p in parts) + pad + extra[2], max(p[3] for p in parts) + pad + bottom_title + extra[3])
-        need = len(z.get("label", "")) * 11.5 + (90 if z.get("icon") else 50)
+        need = len(z.get("label", "")) * 11.5 + (BADGE + 60 if zone_icon_file(z) else 50)
         if box[2] - box[0] < need:
             grow = need - (box[2] - box[0])
             box = (box[0] - grow / 2, box[1], box[2] + grow / 2, box[3])
@@ -198,9 +273,15 @@ class Layout:
             half = {"left": (x0, cy), "right": (x1, cy), "top": (cx, y0), "bottom": (cx, y1)}
             x, y = half[side]
         else:
+            # Ports sit on the padded outline of icon plus label, so an arrow never touches a label.
             cx, cy = self.pos[i]
-            h = self.nodes[i]["_size"] / 2
-            x, y = {"left": (cx - h, cy), "right": (cx + h, cy), "top": (cx, cy - h), "bottom": (cx, cy + h)}[side]
+            n = self.nodes[i]
+            h = n["_size"] / 2
+            lab = 8 + len(self.label_lines(n)) * LABEL_LINE if self.label_lines(n) else 0
+            on_top = n.get("label_side") == "top"
+            x, y = {"left": (cx - h - GAP, cy), "right": (cx + h + GAP, cy),
+                    "top": (cx, cy - h - GAP - (lab if on_top else 0)),
+                    "bottom": (cx, cy + h + GAP + (0 if on_top else lab))}[side]
         return (x + off, y) if side in ("top", "bottom") else (x, y + off)
 
     def centre(self, i):
@@ -316,17 +397,133 @@ def text_block(x, y, lines, size, color, anchor="middle", weight="normal", halo=
     return "".join(out)
 
 
-def edge_label_pos(pts, vertical_offset=18):
-    best, bi = -1, 0
-    for i in range(len(pts) - 1):
-        ln = abs(pts[i + 1][0] - pts[i][0]) + abs(pts[i + 1][1] - pts[i][1])
-        if ln > best:
-            best, bi = ln, i
-    a, b = pts[bi], pts[bi + 1]
-    mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
-    if abs(a[1] - b[1]) < 0.5:
-        return mx, my - vertical_offset, "middle"
-    return mx + 12, my, "start"
+def vertical_runs(routed, skip):
+    """Vertical segments (x, y_low, y_high) of every routed edge except the one at index skip."""
+    runs = []
+    for k, (_, pts) in enumerate(routed):
+        if k == skip:
+            continue
+        for a, b in zip(pts, pts[1:]):
+            if abs(a[0] - b[0]) < 0.5 and abs(a[1] - b[1]) > 1:
+                runs.append((a[0], min(a[1], b[1]), max(a[1], b[1])))
+    return runs
+
+
+def hop_path(pts, verticals):
+    """SVG path through pts. A horizontal run jumps over each vertical run that crosses it."""
+    d = "M %.1f,%.1f" % tuple(pts[0])
+    for a, b in zip(pts, pts[1:]):
+        if abs(a[1] - b[1]) < 0.5 and abs(a[0] - b[0]) > 2 * HOP + 8:
+            sign = 1 if b[0] > a[0] else -1
+            lo, hi = sorted((a[0], b[0]))
+            xs = sorted((vx for vx, y0, y1 in verticals if lo + HOP + 4 < vx < hi - HOP - 4 and y0 + 1 < a[1] < y1 - 1), reverse=sign < 0)
+            last = None
+            for vx in xs:
+                if last is not None and abs(vx - last) < 2 * HOP + 2:
+                    continue
+                d += " L %.1f,%.1f A %d %d 0 0 %d %.1f,%.1f" % (vx - sign * HOP, a[1], HOP, HOP, 1 if sign > 0 else 0, vx + sign * HOP, a[1])
+                last = vx
+        d += " L %.1f,%.1f" % tuple(b)
+    return d
+
+
+def label_candidates(pts, w, h):
+    """Rectangles (x, y, w, h) where an edge label could sit, best first, with the segment each belongs to."""
+    order = sorted(range(len(pts) - 1), key=lambda i: -(abs(pts[i + 1][0] - pts[i][0]) + abs(pts[i + 1][1] - pts[i][1])))
+    out = []
+    for i in order[:3]:
+        a, b = pts[i], pts[i + 1]
+        horizontal = abs(a[1] - b[1]) < 0.5
+        for t in (0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8):
+            mx, my = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+            if horizontal:
+                out.append(((mx - w / 2, my - 13 - h, w, h), i))
+                out.append(((mx - w / 2, my + 13, w, h), i))
+            else:
+                out.append(((mx + 12, my - h / 2, w, h), i))
+                out.append(((mx - 12 - w, my - h / 2, w, h), i))
+    return out
+
+
+def label_penalty(rect, k, anchor, routed, lay, placed):
+    """How badly a label rectangle crowds nodes, lines, container borders and other labels. 0 is clean."""
+    x, y, w, h = rect
+    r = (x, y, x + w, y + h)
+    p = 0
+    for i in lay.nodes:
+        if any(overlap(r, ko) for ko in lay.keepouts(i)):
+            p += 100
+    for j, (_, pts) in enumerate(routed):
+        for s, (a, b) in enumerate(zip(pts, pts[1:])):
+            if j == k:
+                if s != anchor and seg_hits(a, b, r, 6):
+                    p += 40
+            elif seg_hits(a, b, r, CLEAR):
+                p += 60
+    for zid in lay.zones:
+        if any(seg_hits(a, b, r, CLEAR) for a, b in box_sides(lay.boxes[zid])):
+            p += 25
+    for other in placed:
+        if overlap(r, other, 4):
+            p += 80
+    a, b = routed[k][1][anchor], routed[k][1][anchor + 1]
+    if abs(a[1] - b[1]) < 0.5 and (x < min(a[0], b[0]) or x + w > max(a[0], b[0])):
+        p += 10
+    return p
+
+
+def place_labels(routed, lay):
+    """Choose a clean spot for every edge label. Returns a list of (rect, lines, penalty) by edge index."""
+    placed, result = [], []
+    for k, (e, pts) in enumerate(routed):
+        label = ((str(e["step"]) + " ") if e.get("step") else "") + e.get("label", "")
+        if not label.strip():
+            result.append(None)
+            continue
+        lines = label.split("\n")
+        w = max(len(l) for l in lines) * 8.2 + 10
+        h = len(lines) * LABEL_LINE - 2
+        if e.get("label_at"):
+            lx = lay.x0 + e["label_at"][0] * lay.dx
+            ly = lay.y0 + e["label_at"][1] * lay.dy
+            rect, anchor = (lx - w / 2, ly - 17, w, h), None
+            pen = 0
+        else:
+            best = None
+            for rect, anchor in label_candidates(pts, w, h):
+                pen = label_penalty(rect, k, anchor, routed, lay, placed)
+                if best is None or pen < best[0]:
+                    best = (pen, rect)
+                if pen == 0:
+                    break
+            pen, rect = best
+        placed.append((rect[0], rect[1], rect[0] + rect[2], rect[1] + rect[3]))
+        result.append((rect, lines, pen))
+    return result
+
+
+def lint_routes(routed, lay, labels):
+    """Visual problems in the finished layout, as warnings."""
+    warns = []
+    zone_boxes = [lay.boxes[z] for z in lay.zones]
+    for k, (e, pts) in enumerate(routed):
+        name = "%s->%s" % (e["from"], e["to"])
+        skip = lay.inside(e["from"]) if e["from"] in lay.zones else set()
+        skip |= lay.inside(e["to"]) if e["to"] in lay.zones else set()
+        hit = set()
+        for a, b in zip(pts, pts[1:]):
+            for i in lay.nodes:
+                if i not in skip and any(seg_hits(a, b, ko) for ko in lay.keepouts(i, PAD - 2)):
+                    hit.add(i)
+        for i in sorted(hit):
+            warns.append("arrow %s runs through the icon or label of %r; move the arrow to a gutter between nodes or change its port" % (name, i))
+        if len(pts) - 2 > 3:
+            warns.append("arrow %s has %d bends; move a node closer or route it along one lane" % (name, len(pts) - 2))
+        if zone_boxes and any(not any(b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3] for b in zone_boxes) for p in pts[1:-1]):
+            warns.append("arrow %s turns on empty canvas outside every container; relocate the target closer to its caller, or return along the entry path" % name)
+        if labels[k] and labels[k][2] >= 60:
+            warns.append("label of %s crowds a node, a line or a border; set label_at or change the route" % name)
+    return warns
 
 
 def build_svg(spec, lay):
@@ -354,45 +551,42 @@ def build_svg(spec, lay):
         x0, y0, x1, y1 = lay.boxes[zid]
         out.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="18" fill="%s" stroke="%s" stroke-width="2.5"%s/>' % (
             x0, y0, x1 - x0, y1 - y0, bg, color, ' stroke-dasharray="%s"' % dash if dash else ""))
-        ty = (y1 - 22) if z.get("title_side") == "bottom" else (y0 + 32)
-        out.append(text_block(x0 + 22, ty, [z.get("label", "")], 19, color, anchor="start", weight="bold", halo=False))
-        if z.get("icon"):
-            f = fetch_icons.resolve(z["icon"])
-            out.append('<image x="%.1f" y="%.1f" width="52" height="52" xlink:href="%s"/>' % (x1 - 70, y0 + 10, data_uri(f)))
+        bottom = z.get("title_side") == "bottom"
+        ty = (y1 - 22) if bottom else (y0 + 32)
+        badge = zone_icon_file(z)
+        tx = x0 + 14 + (BADGE + 10 if badge else 8)
+        out.append(text_block(tx, ty, [z.get("label", "")], 19, color, anchor="start", weight="bold", halo=False))
+        if badge:
+            by = (y1 - 10 - BADGE) if bottom else (y0 + 10)
+            out.append('<image x="%.1f" y="%.1f" width="%d" height="%d" xlink:href="%s"/>' % (x0 + 14, by, BADGE, BADGE, data_uri(badge)))
     labels = []
-    for e, pts in routed:
+    placed = place_labels(routed, lay)
+    drawn = []
+    for k, (e, pts) in enumerate(routed):
         color, dash = EDGE_STYLES[e.get("style", "solid")]
         both = e.get("both", False)
         line = [list(p) for p in pts]
         head = 17
         def pull(p, q):
             d = math.hypot(p[0] - q[0], p[1] - q[1]) or 1
-            k = max(0.0, (head - 2) / d)
-            return [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]
+            k2 = max(0.0, (head - 2) / d)
+            return [p[0] + (q[0] - p[0]) * k2, p[1] + (q[1] - p[1]) * k2]
         line[-1] = pull(line[-1], line[-2])
         if both:
             line[0] = pull(line[0], line[1])
-        d = " ".join("%.1f,%.1f" % tuple(p) for p in line)
+        d = hop_path(line, vertical_runs(routed, k))
         attrs = ' stroke-dasharray="%s"' % dash if dash else ""
-        out.append('<polyline points="%s" fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round"/>' % d)
-        out.append('<polyline points="%s" fill="none" stroke="%s" stroke-width="2.4" stroke-linejoin="round"%s/>' % (d, color, attrs))
-        out.append(arrow_head(pts[-1], pts[-2], color))
+        part = ['<path d="%s" fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="round"/>' % d,
+                '<path d="%s" fill="none" stroke="%s" stroke-width="2.4" stroke-linejoin="round"%s/>' % (d, color, attrs),
+                arrow_head(pts[-1], pts[-2], color)]
         if both:
-            out.append(arrow_head(pts[0], pts[1], color))
-        label = ((str(e["step"]) + " ") if e.get("step") else "") + e.get("label", "")
-        if label.strip():
-            lines = label.split("\n")
-            if e.get("label_at"):
-                lx = lay.x0 + e["label_at"][0] * lay.dx
-                ly = lay.y0 + e["label_at"][1] * lay.dy
-                anchor = "middle"
-            else:
-                lx, ly, anchor = edge_label_pos(pts, 18 + (len(lines) - 1) * LABEL_LINE)
-            w = max(len(l) for l in lines) * 8.2 + 10
-            bx = lx - w / 2 if anchor == "middle" else lx - 5
-            by = ly - 17
-            labels.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="4" fill="#fff"/>' % (bx, by, w, len(lines) * LABEL_LINE - 2))
-            labels.append(text_block(lx, ly, lines, 15, color, anchor=anchor, halo=False))
+            part.append(arrow_head(pts[0], pts[1], color))
+        drawn.append((" A " in d, "".join(part)))
+        if placed[k]:
+            rect, lines, _ = placed[k]
+            labels.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="4" fill="#fff"/>' % (rect[0], rect[1], rect[2], rect[3]))
+            labels.append(text_block(rect[0] + rect[2] / 2, rect[1] + 17, lines, 15, color, anchor="middle", halo=False))
+    out.extend(part for jumps, part in sorted(drawn, key=lambda t: t[0]))   # jumping lines last, so the gap shows
     for i, n in lay.nodes.items():
         x, y = lay.pos[i]
         s = n["_size"]
@@ -409,7 +603,7 @@ def build_svg(spec, lay):
     if any(n["_aws"] for n in lay.nodes.values()) and spec.get("attribution", True):
         out.append(text_block(maxx - 20, maxy - 14, ["AWS Architecture Icons, Amazon Web Services"], 12, "#7D8998", anchor="end", halo=False))
     out.append("</svg>")
-    return "\n".join(out), (W, H, minx, miny)
+    return "\n".join(out), (W, H, minx, miny), lint_routes(routed, lay, placed)
 
 
 # ---------------------------------------------------------------- png
@@ -448,10 +642,16 @@ def build_drawio(spec, lay, geom):
         color, bg, dash = ZONE_STYLES.get(z.get("style", "neutral"), ZONE_STYLES["neutral"])
         color, bg = z.get("color", color), z.get("bg", bg)
         x0, y0, x1, y1 = lay.boxes[zid]
-        style = "rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=%s;strokeColor=%s;strokeWidth=2;fontColor=%s;fontStyle=1;fontSize=16;align=left;spacingLeft=14;verticalAlign=%s;%s" % (
-            bg, color, color, "bottom" if z.get("title_side") == "bottom" else "top", "dashed=1;" if dash else "")
+        style = "rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=%s;strokeColor=%s;strokeWidth=2;fontColor=%s;fontStyle=1;fontSize=16;align=left;spacingLeft=%d;verticalAlign=%s;%s" % (
+            bg, color, color, 14 + (BADGE + 10 if zone_icon_file(z) else 0), "bottom" if z.get("title_side") == "bottom" else "top", "dashed=1;" if dash else "")
         c = ET.SubElement(root, "mxCell", id="z_" + zid, value=z.get("label", ""), style=style, vertex="1", parent="1")
         ET.SubElement(c, "mxGeometry", {"x": str(sx(x0)), "y": str(sy(y0)), "width": str(round(x1 - x0)), "height": str(round(y1 - y0)), "as": "geometry"})
+        badge = zone_icon_file(z)
+        if badge:
+            uri = data_uri(badge).replace(";base64,", ",")
+            by = (y1 - 10 - BADGE) if z.get("title_side") == "bottom" else (y0 + 10)
+            b = ET.SubElement(root, "mxCell", id="g_" + zid, value="", style="shape=image;imageAspect=0;aspect=fixed;image=%s;" % uri, vertex="1", parent="1")
+            ET.SubElement(b, "mxGeometry", {"x": str(sx(x0 + 14)), "y": str(sy(by)), "width": str(BADGE), "height": str(BADGE), "as": "geometry"})
     for i, n in lay.nodes.items():
         x, y = lay.pos[i]
         s = n["_size"]
@@ -499,16 +699,26 @@ def main(argv):
             print("error:", e, file=sys.stderr)
         return 1
     if a.check:
+        try:
+            layout_warns = build_svg(spec, Layout(spec))[2]
+        except (SpecError, ValueError) as e:
+            layout_warns = []
+            print("note: layout checks skipped (%s)" % e, file=sys.stderr)
+        for w in layout_warns:
+            print("warning:", w, file=sys.stderr)
+        warns = warns + layout_warns
         print("spec ok: %d nodes, %d zones, %d edges, %d warnings" % (len(spec["nodes"]), len(spec.get("zones", [])), len(spec.get("edges", [])), len(warns)))
         return 0
     if not a.out:
         ap.error("OUT_PREFIX is required unless --check is used")
     try:
         lay = Layout(spec)
-        svg, geom = build_svg(spec, lay)
+        svg, geom, layout_warns = build_svg(spec, lay)
     except (SpecError, ValueError) as e:
         print("error:", e, file=sys.stderr)
         return 1
+    for w in layout_warns:
+        print("warning:", w, file=sys.stderr)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out + ".svg", "w", encoding="utf-8") as fh:
         fh.write(svg)

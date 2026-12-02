@@ -8,7 +8,7 @@ This is a record for maintainers, not legal advice. Checked 2026-12-02.
 |---|---|---|---|---|
 | `aws` | The PyPI wheel of [`diagrams`](https://pypi.org/project/diagrams/), folder `resources/aws` | About 500 AWS service icons, 300 px PNG, grouped by category | MIT for the package code | The images are AWS Architecture Icons. Their use is governed by AWS's icon terms, not by the package license |
 | `lucide` | The npm package [`lucide-static`](https://www.npmjs.com/package/lucide-static), folder `icons` | Generic line icons as SVG, such as user, monitor, search | ISC | Recoloring is allowed. The renderer sets the stroke to the diagram's ink color |
-| `plantuml` | [awslabs/aws-icons-for-plantuml](https://github.com/awslabs/aws-icons-for-plantuml), folder `dist` | AWS icons, 64 px PNG | Icons CC BY-ND 2.0, code MIT | Fallback when `aws` cannot be downloaded. Low resolution |
+| `plantuml` | [awslabs/aws-icons-for-plantuml](https://github.com/awslabs/aws-icons-for-plantuml), folder `dist` | AWS icons, 64 px PNG | Icons CC BY-ND 2.0, code MIT | Source of the official group icons (AWS Cloud, Region, VPC, account) in the top-left corner of containers, and fallback when `aws` cannot be downloaded. Low resolution. If the pack is missing, containers are drawn without a group icon |
 
 `fetch_icons.py setup` downloads packs into `~/.cache/aws-architecture-diagram/` (set `ARCH_ICON_CACHE` to change it). The wheel is downloaded with `pip download` and unpacked from the archive, so nothing is installed into the Python environment. Icons are never copied into this repo, because the AWS icons carry a no-derivatives term and this repo does not redistribute them.
 

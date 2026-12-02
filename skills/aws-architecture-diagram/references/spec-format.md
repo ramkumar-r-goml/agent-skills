@@ -36,10 +36,10 @@ A zone draws a box around the nodes and zones it contains. The size is computed,
 |---|---|
 | `id`, `label` | Name and title |
 | `contains` | List of node ids and zone ids |
-| `style` | `aws`, `env`, `compute`, `api`, `pipeline`, `external`, `data`, `neutral` |
+| `style` | `aws`, `region`, `vpc`, `account`, `env`, `compute`, `api`, `pipeline`, `external`, `data`, `neutral` |
 | `color`, `bg` | Override the style colors with hex values |
 | `title_side` | `"bottom"` moves the title to the bottom edge, useful when lines leave the top of the zone |
-| `icon` | An icon shown in the top right corner, such as `aws:compute/ec2` |
+| `icon` | A group icon shown in the top-left corner, level with the title, such as `aws:compute/lambda`. Styles `aws`, `region`, `vpc` and `account` get the official group icon by default. `"icon": "none"` hides it |
 | `pad`, `extra` | Extra space in pixels: `pad` on every side, `extra` as `[left, top, right, bottom]` |
 
 Nest zones by listing one zone in another's `contains`. A loop is an error.
@@ -49,11 +49,10 @@ Nest zones by listing one zone in another's `contains`. A loop is an error.
 | Field | Meaning |
 |---|---|
 | `from`, `to` | A node id, or a zone id to attach to the zone border |
-| `step` | Number shown before the label |
+| `step` | Number or sub-step shown before the label, such as `3` or `"4a"`. Each value is used once |
 | `label` | 2 to 5 words. `\n` breaks a line |
 | `style` | `solid`, `dashed`, `alert` (dashed red) |
 | `both` | Arrowheads at both ends |
-| `same_step` | Allows reuse of a step number on purpose |
 | `out_side`, `in_side` | `left`, `right`, `top`, `bottom`. Default: facing each other |
 | `out_off`, `in_off` | Pixels to slide the attach point along the side. Use it to separate two arrows on one side |
 | `via` | Waypoints, see below |
@@ -64,7 +63,7 @@ Nest zones by listing one zone in another's `contains`. A loop is an error.
 
 With no `via`, the arrow leaves one side and enters the other with right-angle bends. Two nodes on one row or one column give a straight arrow. Give both ends the same offset to keep it straight when the offset is not zero.
 
-`via` is a list of `[col, row]` waypoints in grid units, used to run an arrow along an empty lane. A waypoint value may also be:
+The arrow ends sit 10 px outside the padded outline of the icon and its label. Labels are placed by the renderer, away from nodes, other lines and container borders. Where a horizontal run crosses a vertical run of another arrow, it draws a small jump. `via` is a list of `[col, row]` waypoints in grid units, used to run an arrow along an empty lane. A waypoint value may also be:
 
 - `null`: keep the value of the previous point on that axis.
 - `"in"`: use the value of the arrival point on that axis.
@@ -83,4 +82,8 @@ Pick lane rows between node rows. Give each lane its own row or column so lanes 
 
 ## Warnings from `--check`
 
-More than about 26 nodes; a label line over 18 characters; an arrow label over 28 characters; a step number used by two different sources; an orphan node; more than 40% of arrows without a label.
+`--check` also lays the diagram out, so it reports visual problems as well as spec problems.
+
+Spec: more than about 26 nodes; a label line over 18 characters; an arrow label over 28 characters; a step number used by two arrows; an arrow that joins two numbered steps and has no number; a two-way arrow with no step; more than 40% of arrows without a label; an orphan node.
+
+Layout: an arrow that runs through the icon or label of a node; an arrow with more than three bends; an arrow that turns on empty canvas outside every container; an edge label that crowds a node, a line or a border.
