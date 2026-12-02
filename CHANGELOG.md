@@ -17,6 +17,7 @@ All notable changes to this repo are documented here. This project follows [Sema
 
 ### Changed
 
+- `CHANGES.md` moved to `docs/redesign-notes.md`, so the repo root holds one changelog.
 - The nine-step checklist is now five stages with one stop. Scripts are optional, and every check has a by-hand route.
 - Unknowns are marked `[To confirm: ...]`. `[unverified: ...]` is still accepted.
 
