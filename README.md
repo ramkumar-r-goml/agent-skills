@@ -5,6 +5,7 @@
 | Skill | What it does |
 |---|---|
 | [writing-technical-documentation](skills/writing-technical-documentation/SKILL.md) | Writes, updates, audits, and exports technical docs from evidence in the code: one overall technical document with a table of contents (your own or a default), or any single type or named style. Includes tools that inventory a repo, check a doc's references against it, flag AI writing patterns, audit a doc set, list docs a diff affects, and convert to Word, PDF, or HTML through pandoc. |
+| [developer-handover-from-proposal](skills/developer-handover-from-proposal/SKILL.md) | Turns a client proposal or SOW into a developer handover Word document of about 3 pages, built with pandoc: what to build and expect, scope boundaries, ownership, architecture, tests and handover package, plan, and client prerequisites. Marks each item fixed, recommended, open, or agreed after the proposal, and flags every gap instead of inventing it. |
 
 ## Install
 
