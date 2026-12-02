@@ -25,7 +25,7 @@
       "icon": "lucide:file-text",
       "at": [
         0,
-        2.75
+        -1.0
       ]
     },
     {
@@ -124,7 +124,7 @@
       "icon": "aws:analytics/amazon-opensearch-service",
       "at": [
         9.4,
-        -0.57
+        -1.0
       ]
     },
     {
@@ -237,7 +237,6 @@
       "from": "user",
       "to": "app",
       "label": "Use app",
-      "both": true,
       "out_side": "bottom",
       "in_side": "top",
       "out_off": -50,
@@ -246,7 +245,7 @@
     {
       "from": "app",
       "to": "auth",
-      "step": 1,
+      "step": "1a",
       "label": "Request",
       "out_off": -30,
       "in_off": -30
@@ -262,7 +261,8 @@
     {
       "from": "auth",
       "to": "ingest",
-      "out_off": -25
+      "out_off": -25,
+      "step": "1b"
     },
     {
       "from": "auth",
@@ -272,32 +272,32 @@
     {
       "from": "ingest",
       "to": "validate",
-      "step": 2,
+      "step": "2a",
       "label": "Validate"
     },
     {
       "from": "validate",
       "to": "retrieve",
-      "step": 3,
+      "step": "3a",
       "label": "Segments"
     },
     {
       "from": "retrieve",
       "to": "rules",
-      "step": 4,
+      "step": "4a",
       "label": "Matched"
     },
     {
       "from": "rules",
       "to": "reason",
-      "step": 4,
-      "label": "Unresolved",
-      "same_step": true
+      "step": "4b",
+      "label": "Unresolved"
     },
     {
       "from": "reason",
       "to": "adapter",
-      "label": "Minimal context"
+      "label": "Minimal context",
+      "step": "5c"
     },
     {
       "from": "feedback_api",
@@ -306,7 +306,7 @@
     {
       "from": "handler",
       "to": "reason",
-      "step": 8,
+      "step": "8a",
       "label": "Re-run dependents",
       "out_side": "top",
       "in_side": "bottom",
@@ -320,7 +320,7 @@
     {
       "from": "reason",
       "to": "answer",
-      "step": 6,
+      "step": "6a",
       "label": "Answer, next question",
       "out_side": "top",
       "in_side": "right",
@@ -355,9 +355,8 @@
     {
       "from": "answer",
       "to": "app",
-      "step": 6,
+      "step": "6b",
       "label": "Review package",
-      "same_step": true,
       "out_side": "left",
       "in_side": "top",
       "in_off": 80
@@ -365,25 +364,30 @@
     {
       "from": "retrieve",
       "to": "os",
-      "step": 3,
+      "step": "3b",
       "label": "Targeted query",
       "both": true,
-      "same_step": true,
       "out_side": "top",
       "out_off": 25,
-      "in_side": "left",
+      "in_side": "top",
       "via": [
         [
           null,
-          "in"
+          -1.4
+        ],
+        [
+          9.4,
+          null
         ]
-      ]
+      ],
+      "in_off": 0
     },
     {
       "from": "adapter",
       "to": "bedrock",
       "label": "Model call",
-      "both": true
+      "both": true,
+      "step": "5b"
     },
     {
       "from": "adapter",
@@ -401,9 +405,8 @@
     {
       "from": "validate",
       "to": "ddb",
-      "step": 2,
+      "step": "2b",
       "label": "Observations",
-      "same_step": true,
       "out_side": "bottom",
       "in_side": "left",
       "in_off": 30,
@@ -425,7 +428,7 @@
     {
       "from": "reason",
       "to": "ddb",
-      "step": 5,
+      "step": "5a",
       "label": "Proposals",
       "out_side": "bottom",
       "out_off": 30,
@@ -453,9 +456,8 @@
     {
       "from": "handler",
       "to": "ddb",
-      "step": 8,
+      "step": "8b",
       "label": "Feedback",
-      "same_step": true,
       "out_side": "right",
       "out_off": 30,
       "in_side": "left",
@@ -464,27 +466,7 @@
     {
       "from": "sources",
       "to": "os",
-      "label": "Load versioned content",
-      "out_side": "right",
-      "in_side": "right",
-      "via": [
-        [
-          0.45,
-          null
-        ],
-        [
-          null,
-          3.2
-        ],
-        [
-          9.96,
-          null
-        ],
-        [
-          null,
-          "in"
-        ]
-      ]
+      "label": "Load versioned content"
     },
     {
       "from": "cicd",

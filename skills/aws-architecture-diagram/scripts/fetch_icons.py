@@ -8,7 +8,7 @@ Icon packs, all fetched on demand into a cache folder and never stored in this r
   plantuml  Fallback AWS pack: github.com/awslabs/aws-icons-for-plantuml, 64 px PNG, CC BY-ND 2.0.
 
 Usage:
-  fetch_icons.py setup [aws|lucide|plantuml ...]   download packs (default: aws lucide)
+  fetch_icons.py setup [aws|lucide|plantuml ...]   download packs (default: aws lucide plantuml)
   fetch_icons.py search QUERY                      list matching icon references
   fetch_icons.py path REF                          print the file for a reference such as aws:ec2
   fetch_icons.py where                             print the cache folder
@@ -135,7 +135,7 @@ def search(query):
 def main(argv):
     cmd = argv[0] if argv else ""
     if cmd == "setup":
-        packs = argv[1:] or ["aws", "lucide"]
+        packs = argv[1:] or ["aws", "lucide", "plantuml"]
         fns = {"aws": setup_aws, "lucide": setup_lucide, "plantuml": setup_plantuml}
         failed = 0
         for p in packs:

@@ -52,13 +52,32 @@ Under the diagram, deliver a notes table with the columns Detail, Where it appli
 - Put each store on the right edge, level with the component that uses it most, so its arrow is straight. Route the others along lanes through empty space.
 - Group components that share a role in one zone: an API layer, a pipeline, an environment. A zone nests inside the larger one that owns it.
 - Keep crossings to a minimum. Where two lines must cross, let the renderer draw the gap. Never route a line through a node or its label.
-- Keep arrow labels clear of other lines. Move a label with `label_at` when it sits on a line or on a node name.
 - One authentication or gateway node should be in front of all entry points.
 - Aim for one screen at 100%: about 3000 by 1600 pixels at most.
 
-## Numbering
+## Numbering and arrow direction
 
-Number the arrows in the order the source describes the flow. Two arrows may share a number when the source treats them as one step, set `same_step`. Never use one number for two different steps. Side flows that the source numbers continue its numbering.
+- Every arrow on the main path carries a step number, in the order the source describes the flow. Failure arrows may go without one.
+- Step numbers are unique. Arrows that run in parallel or branch from one step use sub-steps: 2a, 2b. Do not reuse a number.
+- The journey starts and ends at the actor. If the source says the user sees the answer, the last arrow reaches the user, and the first arrow leaves the user.
+- Use one-way arrows when the request and the reply are different steps (a request at step 1, a reply at step 8). Use a two-way arrow only for one synchronous call that has one step number, such as a lookup that returns at once.
+- Every decision node (a validator, a schema check, a matcher) has an exit for each outcome. Draw the pass path and the fail or fallback path.
+
+## Visual polish
+
+These rules are about how the diagram looks and reads. The renderer applies the spacing rules itself and warns about the rest.
+
+- An icon and its label are one object. Arrows start and end 10 px outside the padded outline of icon plus label, never on the label text and never touching the icon.
+- Keep a no-fly zone over every node label and every edge label. A line that must pass between two nodes runs in the gutter between their columns, not down the centre axis of a node.
+- Keep each edge label at least 16 px from any other line, any crossing, and any container border. Move a label with `label_at` when the renderer warns.
+- Avoid crossings. Where two lines must cross, the horizontal line jumps the vertical one (the renderer draws the hop). If one line has more than three crossings, move a node.
+- Keep every arrow inside the container that owns it. Replies return along the entry path (back through the gateway, for example) or along a lane inside the cloud boundary. Never route a line around the outside of the canvas, and never let one turn on empty canvas outside all containers.
+- An arrow has at most three bends. If it needs more, move the target closer to its caller.
+- Group icons sit in the top-left corner of the container, level with the title. The renderer adds the official AWS Cloud, Region, VPC and account icons for those container styles. Use `icon` for another group icon, or `"icon": "none"` for no icon.
+- Use an official container style only when the source names it: `aws` for the AWS Cloud, `region`, `vpc`, `account`. Never add a VPC or an account to make the picture look more complete. Use `env` (grey, dashed) for an environment the source names without a network or account.
+- A service the source creates once per environment goes inside the environment container. A store drawn outside an environment (x2) container reads as shared between environments.
+- A CI/CD tool that is an AWS service uses its AWS icon inside the cloud boundary. A tool outside AWS keeps its own name (for example "GitHub Actions") with a line icon, outside the boundary.
+- Two arrows that carry the same words get different labels that say the direction (for example "API key" in and "Read API key" out).
 
 ## Checking against a diagram that already exists
 

@@ -73,13 +73,40 @@ class Validation(Base):
         self.assertIn("orphan", text)
         self.assertIn("over 18", text)
         self.assertIn("label is long", text)
-        self.assertIn("step number 1", text)
+        self.assertIn("step 1 is used", text)
 
-    def test_same_step_flag_silences_the_repeat_warning(self):
+    def test_same_step_no_longer_silences_the_repeat_warning(self):
         s = self.spec()
         s["edges"].append({"from": "b", "to": "a", "step": 1, "label": "x", "same_step": True})
         _, warns = rd.validate(s)
-        self.assertNotIn("step number 1", "\n".join(warns))
+        text = "\n".join(warns)
+        self.assertIn("step 1 is used", text)
+        self.assertIn("same_step is no longer needed", text)
+
+    def test_sub_steps_are_unique_and_do_not_warn(self):
+        s = self.spec()
+        s["edges"][0]["step"] = "1a"
+        s["edges"].append({"from": "b", "to": "a", "step": "1b", "label": "x"})
+        _, warns = rd.validate(s)
+        self.assertNotIn("is used", "\n".join(warns))
+
+    def test_two_way_arrow_needs_a_step(self):
+        s = self.spec()
+        s["edges"].append({"from": "a", "to": "c", "both": True, "label": "x"})
+        _, warns = rd.validate(s)
+        self.assertIn("two-way arrow with no step", "\n".join(warns))
+        s["edges"][-1]["step"] = 3
+        _, warns = rd.validate(s)
+        self.assertNotIn("two-way", "\n".join(warns))
+
+    def test_unnumbered_arrow_between_numbered_steps_warns_but_failure_path_may_skip(self):
+        s = self.spec()
+        s["edges"].append({"from": "a", "to": "c", "label": "x"})
+        _, warns = rd.validate(s)
+        self.assertIn("no step number but joins two numbered steps", "\n".join(warns))
+        s["edges"][-1]["style"] = "alert"
+        _, warns = rd.validate(s)
+        self.assertNotIn("joins two numbered", "\n".join(warns))
 
     def test_example_spec_is_valid(self):
         with open(os.path.join(SKILL, "assets", "example-spec.json"), encoding="utf-8") as fh:
@@ -152,14 +179,14 @@ class Output(Base):
         return lay, rd.build_svg(self.spec(), lay)
 
     def test_svg_is_well_formed_and_has_labels_and_arrows(self):
-        _, (svg, _) = self.render()
+        _, (svg, _, _) = self.render()
         root = ET.fromstring(svg)
         self.assertTrue(root.tag.endswith("svg"))
         self.assertIn("1 go<", svg)
         self.assertGreaterEqual(svg.count("<polygon"), 2)
 
     def test_drawio_is_well_formed(self):
-        lay, (svg, geom) = self.render()
+        lay, (svg, geom, _) = self.render()
         xml = rd.build_drawio(self.spec(), lay, geom)
         root = ET.fromstring(xml)
         cells = root.findall(".//mxCell")
@@ -182,6 +209,87 @@ class Output(Base):
         with open(spec_path, "w", encoding="utf-8") as fh:
             json.dump(bad, fh)
         self.assertEqual(rd.main([spec_path, "--check"]), 1)
+
+
+class VisualPolish(Base):
+    def test_arrow_ends_stay_outside_the_icon_and_its_label(self):
+        lay = rd.Layout(self.spec())
+        for side in rd.SIDES:
+            x, y = lay.port("a", side, 0)
+            for box in lay.keepouts("a", 0):
+                self.assertFalse(box[0] < x < box[2] and box[1] < y < box[3], side)
+        # the bottom port sits below the label text, not on it
+        label_bottom = lay.keepouts("a", 0)[1][3]
+        self.assertGreaterEqual(lay.port("a", "bottom", 0)[1], label_bottom + rd.GAP - 0.5)
+
+    def test_label_placement_avoids_nodes_and_other_lines(self):
+        s = self.spec()
+        lay = rd.Layout(s)
+        routed = [(e, lay.route(e)[0]) for e in s["edges"]]
+        for entry in rd.place_labels(routed, lay):
+            rect, _, penalty = entry
+            self.assertEqual(penalty, 0)
+            r = (rect[0], rect[1], rect[0] + rect[2], rect[1] + rect[3])
+            for i in lay.nodes:
+                self.assertFalse(any(rd.overlap(r, k) for k in lay.keepouts(i)))
+
+    def test_crossing_lines_draw_a_hop(self):
+        horizontal = [(0, 100), (400, 100)]
+        crossing = [(200, 0), (200, 300)]
+        d = rd.hop_path(horizontal, [(200, 0, 300)])
+        self.assertIn(" A ", d)
+        self.assertNotIn(" A ", rd.hop_path(crossing, [(500, 0, 300)]))
+        self.assertNotIn(" A ", rd.hop_path(horizontal, [(399, 0, 300)]))   # too close to the end to hop
+
+    def test_group_icon_is_drawn_top_left_and_can_be_switched_off(self):
+        s = self.spec()
+        s["zones"][0]["icon"] = "file:" + self.png
+        lay = rd.Layout(s)
+        svg, _, _ = rd.build_svg(s, lay)
+        x0, y0 = lay.boxes["z"][0], lay.boxes["z"][1]
+        self.assertIn('<image x="%.1f" y="%.1f" width="%d"' % (x0 + 14, y0 + 10, rd.BADGE), svg)
+        s["zones"][0]["icon"] = "none"
+        self.assertIsNone(rd.zone_icon_file(s["zones"][0]))
+
+    def test_official_group_styles_exist_with_default_icons(self):
+        for style in ("aws", "region", "vpc", "account"):
+            self.assertIn(style, rd.ZONE_STYLES)
+            self.assertIn(style, rd.GROUP_ICONS)
+
+    def test_lint_flags_arrow_through_a_label_and_a_turn_on_empty_canvas(self):
+        s = self.spec()
+        s["nodes"].append({"id": "d", "label": "Middle label", "icon": "file:" + self.png, "at": [0.5, 0]})
+        s["zones"].append({"id": "other", "label": "Other", "contains": ["d"]})
+        s["edges"].append({"from": "a", "to": "c", "label": "x", "via": [[None, -3], [2, None]],
+                           "out_side": "top", "in_side": "top"})
+        lay = rd.Layout(s)
+        _, _, warns = rd.build_svg(s, lay)
+        self.assertTrue(any("empty canvas" in w for w in warns))
+
+    def test_lint_flags_a_line_through_a_node_label(self):
+        s = self.spec()
+        s["nodes"][1]["at"] = [1, 1]
+        s["nodes"].append({"id": "d", "label": "Blocker", "icon": "file:" + self.png, "at": [1, 0]})
+        s["zones"][0]["contains"] = ["b", "c", "d"]
+        s["edges"] = [{"from": "a", "to": "c", "step": 1, "label": "x", "out_side": "right", "in_side": "left", "via": [[2, None]]}]
+        s["edges"].append({"from": "b", "to": "d", "step": 2, "label": "y"})
+        lay = rd.Layout(s)
+        _, _, warns = rd.build_svg(s, lay)
+        self.assertTrue(any("runs through" in w for w in warns))
+
+    def test_cli_check_prints_layout_warnings(self):
+        spec_path = os.path.join(self.tmp.name, "s.json")
+        s = self.spec()
+        s["edges"].append({"from": "a", "to": "c", "style": "alert", "label": "x", "out_side": "top", "in_side": "top",
+                           "via": [[None, -3], [2, None]]})
+        with open(spec_path, "w", encoding="utf-8") as fh:
+            json.dump(s, fh)
+        import io
+        import contextlib
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual(rd.main([spec_path, "--check"]), 0)
+        self.assertIn("empty canvas", err.getvalue())
 
 
 class Icons(unittest.TestCase):
