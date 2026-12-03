@@ -1,6 +1,6 @@
 # Flaws, evidence patterns, and fixes
 
-Use this file when reviewing an existing breakdown or checking a new draft.
+Use this file when reviewing an existing breakdown or checking a new draft. Items means epics, stories, or tasks.
 
 ## Evidence patterns
 
