@@ -1,14 +1,22 @@
 # agent-skills
 
-[Agent Skills](https://agentskills.io/specification) for coding agents. Each skill is a folder under `skills/` with a `SKILL.md`, in a format read by Claude Code, Cursor, Codex, GitHub Copilot, Windsurf, Gemini CLI, and others.
+Reusable [Agent Skills](https://agentskills.io/specification) for delivery teams: turn proposals and code into documents, diagrams, work breakdowns, and compliance reviews. Each skill is a folder under `skills/` with a `SKILL.md`, and works with Claude Code, Cursor, Codex, GitHub Copilot, Windsurf, Gemini CLI, and other agents.
 
-| Skill | What it does |
-|---|---|
-| [writing-technical-documentation](skills/writing-technical-documentation/SKILL.md) | Writes, updates, audits, and exports technical docs from evidence in the code: one overall technical document with a table of contents (your own or a default), or any single type or named style. Includes tools that inventory a repo, check a doc's references against it, flag AI writing patterns, audit a doc set, list docs a diff affects, and convert to Word, PDF, or HTML through pandoc. |
-| [developer-handover-from-proposal](skills/developer-handover-from-proposal/SKILL.md) | Turns a client proposal or SOW into a developer handover Word document of about 3 pages, built with pandoc: what to build and expect, scope boundaries, ownership, architecture, tests and handover package, plan, and client prerequisites. Marks each item fixed, recommended, open, or agreed after the proposal, and flags every gap instead of inventing it. |
-| [aws-architecture-diagram](skills/aws-architecture-diagram/SKILL.md) | Turns a proposal, design doc, notes, or a plain prompt into a clean top-level AWS architecture diagram with the standard AWS service icons: PNG, SVG, and an editable draw.io file, plus a notes table so no detail from the source is lost. Downloads the icons on demand from open sources, draws from a small JSON spec with a standard-library renderer, and checks the result against the source. |
-| [hipaa-code-readiness](skills/hipaa-code-readiness/SKILL.md) | Scores a codebase against the HIPAA Security Rule technical safeguards from evidence in the code and config, with an optional scope document for context. Builds a PHI map, scores 12 control domains from 0 to 4 with a confidence level, lists findings with file and line, and lists what code cannot prove (BAAs, policies, risk analysis). Covers LLM and AWS data flows. A standard-library scanner finds leads such as PHI in logs, plain HTTP, disabled TLS checks, secret-like literals, and unencrypted storage, and never prints the matched line. Read-only until you approve fixes. |
-| [work-breakdown-structure](skills/work-breakdown-structure/SKILL.md) | Turns a proposal, SOW, requirements, or any scope document into a standardized breakdown of epics, features, user stories, and tasks in a spreadsheet, anchored to the source with a coverage matrix and an out-of-scope register. Asks first which structure and working mode you want: a structured run or human-in-the-loop with approval gates. Can also review and rebuild an existing breakdown. |
+## Skills
+
+| Area | Skill | Input | Output |
+|---|---|---|---|
+| Documentation | [writing-technical-documentation](skills/writing-technical-documentation/SKILL.md) | Codebase | Technical docs checked against the code, exported to Word, PDF, or HTML |
+| Planning | [work-breakdown-structure](skills/work-breakdown-structure/SKILL.md) | Proposal, SOW, or scope document | Epics, features, stories, and tasks in a spreadsheet, with a coverage matrix |
+| Planning | [developer-handover-from-proposal](skills/developer-handover-from-proposal/SKILL.md) | Client proposal or SOW | Developer handover Word document of about 3 pages |
+| Architecture | [aws-architecture-diagram](skills/aws-architecture-diagram/SKILL.md) | Proposal, design doc, or prompt | AWS architecture diagram as PNG, SVG, and draw.io |
+| Compliance | [hipaa-code-readiness](skills/hipaa-code-readiness/SKILL.md) | Codebase and optional scope document | Scored HIPAA Security Rule readiness review with findings |
+
+## How the skills work
+
+- **Evidence first.** Each skill reads the source (code, proposal, or scope document) and flags gaps instead of inventing content.
+- **Ask, then build.** Skills that need a choice, such as `work-breakdown-structure`, ask for the structure and working mode before they start. They offer a structured run or human-in-the-loop approval gates.
+- **No install step for the tools.** Bundled scripts use the Python standard library only.
 
 ## Install
 
