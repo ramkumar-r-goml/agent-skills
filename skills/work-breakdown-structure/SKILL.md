@@ -1,9 +1,9 @@
 ---
-name: scope-to-work-breakdown
+name: work-breakdown-structure
 description: 'Turns a proposal, SOW, requirements, or any scope document into a standardized breakdown of epics, features, user stories, and tasks in a spreadsheet, anchored to the source requirements, with a coverage matrix and an out-of-scope register. First asks the user which structure and working mode they want (structured run or human-in-the-loop with approval gates). Can also review and rebuild an existing breakdown. Use when the user asks for epics, stories, tasks, a work breakdown, or a cleanup of an existing breakdown from a scope document, or invokes this skill by name.'
 ---
 
-# Scope to work breakdown
+# Work breakdown structure
 
 The scope document is the only source of truth. The output is a small breakdown that a delivery team can assign and verify. Every item traces to the document, and every requirement in the document lands in at least one item.
 
