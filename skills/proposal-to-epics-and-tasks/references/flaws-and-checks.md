@@ -1,10 +1,10 @@
 # Flaws, evidence patterns, and fixes
 
-Use this file when reviewing a backlog or checking a new draft.
+Use this file when reviewing an existing breakdown or checking a new draft.
 
 ## Evidence patterns
 
-| Flaw | How it shows in a backlog | Fix |
+| Flaw | How it shows in the breakdown | Fix |
 |---|---|---|
 | Layer repetition | The same task titles (set up the environment, build the API, ingest documents, write prompts, run the evaluation, deploy) appear in 3 or more epics. | Keep one task in the epic whose workstream owns it. Merge the copies and list them as source tasks. |
 | Misclassification | An epic named for one domain holds tasks from other domains. Count the tasks whose proposal anchor falls in a different workstream. | Move each task to the epic of its anchor. Split a compound task across epics. |
@@ -22,7 +22,7 @@ Use this file when reviewing a backlog or checking a new draft.
 - A WBS holds scope, not dates or costs. Schedule and budget are derived from it.
 - A WBS dictionary gives each element a description, so the definition of done in the sheet plays that role.
 - Slicing by technical layer or by lifecycle stage produces tasks with no verifiable outcome of their own. Slice by deliverable so each task can be accepted on its own.
-- Very small items add noise to a backlog, and very broad items hide several outcomes. Size a task by its acceptance check.
+- Very small items add noise to the list of work, and very broad items hide several outcomes. Size a task by its acceptance check.
 - An epic is a group of related work with one goal. It is not a phase and not a team.
 
 ## Naming conventions

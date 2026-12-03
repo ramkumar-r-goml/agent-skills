@@ -1,6 +1,6 @@
 ---
 name: proposal-to-epics-and-tasks
-description: 'Turns a proposal, SOW, or scope document into a lean, standardized set of epics and tasks in a spreadsheet, with each epic and task anchored to a scope item, deliverable, or success criterion, plus a coverage matrix and an out-of-scope register. Can also review an existing backlog against the proposal and rebuild it. Use when the user asks for epics and tasks, a work breakdown, or a backlog cleanup from a proposal, or invokes this skill by name.'
+description: 'Turns a proposal, SOW, or scope document into a lean, standardized set of epics and tasks in a spreadsheet, with each epic and task anchored to a scope item, deliverable, or success criterion, plus a coverage matrix and an out-of-scope register. Can also review an existing set of epics and tasks against the proposal and rebuild it. Use when the user asks for epics and tasks, a work breakdown, or a cleanup of an existing breakdown from a proposal, or invokes this skill by name.'
 ---
 
 # Proposal to epics and tasks
@@ -10,12 +10,23 @@ The proposal is the only source of truth. The output is a small, deliverable-ori
 ## Inputs
 
 - Required: the proposal, SOW, or scope document. Read all of it, including tables and diagrams.
-- Optional: an existing backlog (epics and tasks exported as a sheet). When it is given, keep its structure of epics containing tasks, and improve the content inside that structure.
+- Optional: an existing set of epics and tasks (exported as a sheet). When it is given, keep its structure of epics containing tasks, and improve the content inside that structure.
 - If the proposal is missing, ask for it. Never write from memory or from a similar project.
 
 ## Ignore
 
 Timelines, sprints, milestones, phases, and rollout schedules. The breakdown describes what is built and verified, not when. Where the proposal names a phase, use it only as a label for the environment or release the work targets (for example "Phase 1 environment").
+
+## Rules behind the method
+
+These are widely used decomposition rules. The steps below apply them.
+
+- 100% rule: the children of any element add up to exactly that element, with no missing and no extra work.
+- Mutual exclusivity: elements at one level do not overlap, so a deliverable appears once.
+- Deliverables, not activities: each element names an outcome that can be verified.
+- Work package: the lowest level, with a unique ID, one responsible owner, and a size that can be estimated. The 8 to 80 hour range is a guideline, not a standard.
+- Testable and small (INVEST): each task has a pass or fail definition of done and can be finished as one piece of work.
+- Vertical slicing: split by deliverable and domain, not by technical layer or lifecycle stage.
 
 ## Step 1. Build a fact sheet
 
@@ -69,23 +80,13 @@ Build the coverage matrix: one row per scope bullet, deliverable, success criter
 
 ## Step 6. Output
 
-Create one spreadsheet (xlsx or an online sheet) with these tabs:
+Deliver the work as three documents when an existing breakdown was given, and as the improved set alone when none was given.
 
-| Tab | Content |
-|---|---|
-| Summary | Task and epic counts, before and after if a backlog was given, and the reduction as a formula. |
-| Lean WBS | ID, Name, Type (Epic or Task), Proposal Anchor, Definition of Done, Depends On. Epic row first, then its tasks. |
-| Coverage Matrix | Each proposal requirement, its section, and the covering task IDs. |
-| Out-of-Scope Register | Each excluded item, its section, and the check that no task covers it. |
+1. Original set: the existing epics and tasks, unchanged.
+2. Change report: a document with the purpose and baseline, the result in numbers, the review rules used, each flaw with its evidence (task IDs and counts), the epic-level and task-level changes with reasons anchored to proposal sections, the decomposition rules applied, open points for review, and an appendix that lists every original task with its action, new task, and reason. Actions are removed, merged, split, and reclassified.
+3. Improved set: a spreadsheet in the same structure as the original (an Epics sheet and a Tasks sheet). The Epics sheet has epic ID, name, proposal anchor, and a task count formula. The Tasks sheet has ID, title, epic, definition of done, proposal anchor, and technical dependencies.
 
-When an existing backlog is given, add these tabs:
-
-| Tab | Content |
-|---|---|
-| Flaw Findings | Each flaw found, the evidence (task IDs and counts), and why it fails against the proposal. |
-| Traceability | Each original task, its original epic, the new task or tasks, the flaw category, the action (merge, reclassify, split, remove), and the justification anchored to a proposal section. |
-| Merged Source Tasks | Each new task and the original tasks merged into it. |
-| Coverage Gaps | New tasks that have no original task. |
+When no existing breakdown is given, the improved set also carries a Coverage Matrix sheet (each proposal requirement, its section, and the covering task IDs) and an Out-of-Scope Register sheet (each excluded item, its section, and the check that no task covers it).
 
 Use IDs in the form E1, E1-T01. Keep one font and one header style. Counts and percentages are formulas.
 
@@ -97,6 +98,6 @@ Use IDs in the form E1, E1-T01. Keep one font and one header style. Counts and p
 - No timeline, sprint, or milestone appears anywhere.
 - Names follow the verb and object pattern, and one term is used for one thing.
 - Counts in the summary match the tabs.
-- When a backlog was reviewed, every original task appears once in the traceability tab.
+- When an existing breakdown was reviewed, every original task appears once in the appendix of the change report, and no new task lacks a source or an added-task note.
 
 Report the result in a few lines: the counts, the main flaws found, and any gap or open decision. Do not describe every task in the reply, since the sheet holds them.
