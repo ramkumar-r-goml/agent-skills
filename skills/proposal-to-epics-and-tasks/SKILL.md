@@ -73,6 +73,8 @@ Check the draft against each flaw. `references/flaws-and-checks.md` holds the ev
 6. Missing core scope: an explicit scope bullet, deliverable, or acceptance scenario with no task.
 7. Vague or renamed requirements, such as "caching" for a requirement that specifies idempotent reuse keyed by named fields, or "write documentation" with no named deliverable.
 8. Duplicate tasks created by splitting one requirement across epics, then re-listing it in each.
+9. Place tooling or accelerator installation in the epic that uses it, not in an environment epic, unless the proposal lists it as environment work.
+10. A task that needs an environment built by another task is separate from it, so a run in Prod follows the Prod deployment and the dependency graph has no cycle.
 
 ## Step 5. Coverage check
 
@@ -92,6 +94,8 @@ Use IDs in the form E1, E1-T01. Keep one font and one header style. Counts and p
 
 ## Step 7. Check before delivery
 
+- Re-read every task against the proposal sections it cites. Check each number (counts, thresholds, named artifacts) and confirm that each success criterion has one owning task.
+- Check the dependency graph for cycles and for dependencies on tasks that cannot start earlier.
 - Every task has an anchor and a definition of done.
 - Every proposal requirement appears in the coverage matrix.
 - No task contradicts the out-of-scope list.
