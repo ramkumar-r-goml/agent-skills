@@ -9,6 +9,7 @@ This repo holds Agent Skills packages (https://agentskills.io/specification) und
 | `skills/aws-architecture-diagram/` | Given a proposal, design doc, notes, or a prompt, drawing a top-level AWS architecture diagram (PNG, SVG, draw.io) with the standard AWS icons, or checking and redrawing an existing diagram against its source. |
 | `skills/hipaa-code-readiness/` | Given a codebase and optionally a scope document, scoring its readiness against the HIPAA Security Rule technical safeguards from code evidence: a PHI map, a score per control domain, findings with file and line, items code cannot prove, and a fix order. |
 | `skills/work-breakdown-structure/` | Given a proposal, SOW, requirements, or scope document, producing epics, features, stories, and tasks as a spreadsheet with source anchors, a coverage matrix, and an out-of-scope register, after asking the user for the structure and working mode (structured or human-in-the-loop), or reviewing and rebuilding an existing breakdown. |
+| `skills/technical-writing/` | Writing or rewriting sentences in plain, precise technical English for slides, Teams or Slack replies, emails, documentation, or proposals, when the user explicitly asks for technical writing. |
 
 Read a skill's `SKILL.md` first. Read files in its `references/` folder only when `SKILL.md` points to them.
 
