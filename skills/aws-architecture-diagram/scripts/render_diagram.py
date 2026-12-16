@@ -138,8 +138,6 @@ def validate(spec):
         icon = n.get("icon") or ""
         if icon.startswith("lucide:"):
             warns.append("node %r uses a line icon. AWS draws custom components as plain boxes: use \"kind\": \"module\", or an official icon such as aws:users for a person" % n["id"])
-        if icon.startswith(("aws:", "plantuml:")) and re.search(r"\btbd\b|\bto be decided\b", n.get("label", ""), re.I):
-            warns.append("node %r is marked TBD but carries a service icon. Do not pick a service the source has not chosen: use a module box with \"tbd\": true" % n["id"])
         if len(n.get("label", "")) > 0 and max(len(x) for x in n["label"].split("\n")) > 18:
             warns.append("node %r label has a line over 18 characters; add a \\n" % n["id"])
     if len(nodes) > MAX_NODES:
@@ -649,8 +647,8 @@ def build_svg(spec, lay):
         lines = lay.label_lines(n)
         if n["_module"]:
             w, h = n["_w"], n["_h"]
-            dash = ' stroke-dasharray="8 6"' if n.get("tbd") else ""
-            col = "#7D8998" if n.get("tbd") else INK
+            dash = ' stroke-dasharray="8 6"' if n.get("dashed") else ""
+            col = "#7D8998" if n.get("dashed") else INK
             out.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="8" fill="#fff" stroke="%s" stroke-width="2"%s/>' % (x - w / 2, y - h / 2, w, h, col, dash))
             ty = y - (len(lines) - 1) * LABEL_LINE / 2 + 5.5
             out.append(text_block(x, ty, lines, 16, INK, halo=False))
@@ -721,7 +719,7 @@ def build_drawio(spec, lay, geom):
         if n["_module"]:
             w, h = n["_w"], n["_h"]
             style = "rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=%s;strokeWidth=2;fontSize=14;fontColor=%s;%s" % (
-                "#7D8998" if n.get("tbd") else INK, INK, "dashed=1;" if n.get("tbd") else "")
+                "#7D8998" if n.get("dashed") else INK, INK, "dashed=1;" if n.get("dashed") else "")
             c = ET.SubElement(root, "mxCell", id="n_" + i, value=n.get("label", "").replace("\n", "<br>"), style=style, vertex="1", parent="1")
             ET.SubElement(c, "mxGeometry", {"x": str(sx(x - w / 2)), "y": str(sy(y - h / 2)), "width": str(round(w)), "height": str(round(h)), "as": "geometry"})
             continue

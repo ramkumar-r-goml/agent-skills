@@ -234,20 +234,16 @@ class ModulesAndBadges(Base):
         self.assertAlmostEqual(lay.port("m", "right", 0)[0], x1 + rd.GAP + 0, delta=0.5)
         self.assertAlmostEqual(lay.port("m", "bottom", 0)[1], y1 + rd.GAP, delta=0.5)
 
-    def test_tbd_module_is_dashed(self):
+    def test_dashed_module_is_dashed(self):
         s = self.module_spec()
-        s["nodes"][-1]["tbd"] = True
+        s["nodes"][-1]["dashed"] = True
         svg = rd.build_svg(s, rd.Layout(s))[0]
         self.assertIn('stroke="#7D8998" stroke-width="2" stroke-dasharray="8 6"', svg)
 
-    def test_warns_on_service_icon_for_a_tbd_node_and_on_lucide(self):
+    def test_warns_on_lucide_icon(self):
         s = self.spec()
-        s["nodes"][0]["label"] = "Queue\n(TBD)"
-        s["nodes"][0]["icon"] = "aws:sqs"
         s["nodes"][1]["icon"] = "lucide:search"
-        text = "\n".join(rd.validate(s)[1])
-        self.assertIn("marked TBD but carries a service icon", text)
-        self.assertIn("uses a line icon", text)
+        self.assertIn("uses a line icon", "\n".join(rd.validate(s)[1]))
 
     def test_node_with_neither_icon_nor_module_kind_is_a_module(self):
         s = self.spec()

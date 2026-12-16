@@ -43,7 +43,7 @@ Under the diagram, deliver a notes table with the columns Detail, Where it appli
 - Zone title: a name, plus at most one short fact in brackets, such as "(x2)" or "(encrypted at rest and in transit)".
 - One icon per AWS service. Do not repeat an icon to avoid long arrows.
 - Do not draw an icon for a thing that is only a property, such as encryption or a region. Put it in a zone title.
-- Each box looks the way `icon-selection.md` says: an AWS service is its official tile, a person or outside system is an official General icon, and a custom component is a plain module box with no icon. Never draw an AWS icon for a component that is not that service, and never use a service icon for a part the source marks TBD.
+- Each box looks the way `icon-selection.md` says: an AWS service is its official tile, a person or outside system is an official General icon, and a custom component is a plain module box with no icon. Never draw an AWS icon for a component that is not that service, and never use a service icon for a part the source does not name as that service.
 
 ## Layout
 

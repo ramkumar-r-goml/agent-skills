@@ -21,7 +21,7 @@ Stop at the first rule that fits.
 2. **The source names a specific resource of a service** (a Lambda function, an S3 bucket, an API endpoint). Use the service tile unless the resource icon is clearer: `aws:resource/...`. Resource icons are the outline versions of the service colour.
 3. **The node is a person, a team, a device, a building, a document or a file feed** outside the system. Use a General icon: `aws:users`, `aws:user`, `aws:authenticateduser`, `aws:client`, `aws:officebuilding`, `aws:document`, `aws:documents`, `aws:email`, `aws:internet`.
 4. **The node is a component of the system that the source does not map to an AWS service** (a module, an API, an engine, a queue the source leaves open). Draw a module box: `"kind": "module"`, no icon. This is the normal case for the inside of a backend.
-5. **The source marks the choice as TBD, to be decided, or open.** Draw a module box with `"tbd": true` (dashed). Never put a service icon on a service the source has not chosen. A guess on the diagram is read as a decision.
+5. **The source names no service for the part.** Draw a module box. Never put a service icon on a part because a service would fit: a guess on the diagram is read as a decision. Use `"dashed": true` on a module for an optional or planned part.
 6. **The node is an outside system that is not AWS** (a SaaS tool, a third-party API, GitHub). Use a module box named for it, or an official General icon if one fits (Internet, Client). Never use another company's logo unless the user supplies the file.
 
 If a node needs a `lucide:` icon, one of the rules above was missed. The renderer warns.

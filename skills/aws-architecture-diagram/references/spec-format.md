@@ -23,7 +23,7 @@ One JSON file. `assets/example-spec.json` is a full example.
 | `label` | 1 to 4 words. `\n` breaks a line. Lines over 18 characters raise a warning. Shown under an icon, or inside a module box |
 | `icon` | `aws:ec2` (service tile), `aws:users` (General icon), or `file:/path/icon.svg`. Leave it out for a module box. `lucide:` still works but warns |
 | `kind` | `"module"` draws a plain white rounded box with the label inside, for a custom component that is not an AWS service. Set when `icon` is missing or `"none"` |
-| `tbd` | `true` on a module draws a dashed grey box, for a part the source has not decided |
+| `dashed` | `true` on a module draws a dashed grey box, for an optional or planned part |
 | `width`, `height` | Module box size in pixels. All modules share one size by default, set by the longest label |
 | `at` | `[col, row]` |
 | `label_side` | `"top"` puts the label above the icon. Default is below |
@@ -87,6 +87,6 @@ Module boxes are wider than icons, so give a diagram with many modules a wider `
 
 `--check` also lays the diagram out, so it reports visual problems as well as spec problems.
 
-Spec: a `lucide:` icon on a node; a service icon on a node labelled TBD; more than about 26 nodes; a label line over 18 characters; an arrow label over 28 characters; a step number used by two arrows; an arrow that joins two numbered steps and has no number; a two-way arrow with no step; more than 40% of arrows without a label; an orphan node.
+Spec: a `lucide:` icon on a node; more than about 26 nodes; a label line over 18 characters; an arrow label over 28 characters; a step number used by two arrows; an arrow that joins two numbered steps and has no number; a two-way arrow with no step; more than 40% of arrows without a label; an orphan node.
 
 Layout: an arrow that runs through the icon or label of a node; an arrow with more than three bends; an arrow that turns on empty canvas outside every container; an edge label that crowds a node, a line or a border.
