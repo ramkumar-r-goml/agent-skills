@@ -26,8 +26,11 @@ import fetch_icons  # noqa: E402
 
 INK = "#232F3E"
 FONT = "DejaVu Sans, Helvetica, Arial, sans-serif"
-ICON = 110          # AWS icons, px
-ICON_GENERIC = 96   # line icons, px
+ICON = 96           # AWS icons (service tiles and General icons), px
+ICON_GENERIC = 80   # line icons, px. Last resort only
+MODULE_H = 56       # height of a module box with one line of text, px
+BADGE_R = 15        # radius of a numbered step badge, px
+BADGE_AT = 36       # distance of a step badge from the start of its arrow, px
 CHAR_W = 8.6        # estimated width of one label character at 16 px
 LABEL_LINE = 24
 PAD = 10            # clear space kept around an icon and around its label
@@ -51,10 +54,10 @@ ZONE_STYLES = {
 # Official group icons, drawn in the top-left corner of the container. A container can set "icon"
 # itself, or "icon": "none" to hide the default.
 GROUP_ICONS = {
-    "aws": "plantuml:Groups/AWSCloud",
-    "region": "plantuml:Groups/Region",
-    "vpc": "plantuml:Groups/VPC",
-    "account": "plantuml:Groups/AWSAccount",
+    "aws": ("aws:group/AWSCloudlogo", "plantuml:Groups/AWSCloud"),
+    "region": ("aws:group/Region", "plantuml:Groups/Region"),
+    "vpc": ("aws:group/VirtualprivatecloudVPC", "plantuml:Groups/VPC"),
+    "account": ("aws:group/AWSAccount", "plantuml:Groups/AWSAccount"),
 }
 EDGE_STYLES = {"solid": (INK, ""), "dashed": (INK, "10 7"), "alert": ("#C7131F", "10 7")}
 SIDES = ("left", "right", "top", "bottom")
@@ -68,13 +71,23 @@ class SpecError(Exception):
 
 def zone_icon_file(z):
     """File of the group icon for a container, or None. Official group icons are the default."""
-    ref = z["icon"] if "icon" in z else GROUP_ICONS.get(z.get("style", "neutral"))
-    if not ref or ref == "none":
+    if "icon" in z:
+        refs = (z["icon"],)
+    else:
+        refs = GROUP_ICONS.get(z.get("style", "neutral"), ())
+    if not refs or refs[0] == "none":
         return None
-    try:
-        return fetch_icons.resolve(ref)
-    except ValueError:
-        return None
+    for ref in refs:
+        try:
+            return fetch_icons.resolve(ref)
+        except ValueError:
+            continue
+    return None
+
+
+def is_module(n):
+    """A module is a custom component drawn as a plain labelled box, the way AWS draws its own custom logic."""
+    return n.get("kind") == "module" or not n.get("icon") or n.get("icon") == "none"
 
 
 def overlap(a, b, grow=0.0):
@@ -118,8 +131,15 @@ def validate(spec):
     for n in nodes:
         if "at" not in n or len(n["at"]) != 2:
             errs.append("node %r needs at: [col, row]" % n.get("id"))
-        if not n.get("icon"):
-            errs.append("node %r needs an icon reference" % n.get("id"))
+        if not is_module(n) and not n.get("icon"):
+            errs.append("node %r needs an icon reference, or \"kind\": \"module\" for a plain box" % n.get("id"))
+        if is_module(n) and not n.get("label"):
+            errs.append("module node %r needs a label" % n.get("id"))
+        icon = n.get("icon") or ""
+        if icon.startswith("lucide:"):
+            warns.append("node %r uses a line icon. AWS draws custom components as plain boxes: use \"kind\": \"module\", or an official icon such as aws:users for a person" % n["id"])
+        if icon.startswith(("aws:", "plantuml:")) and re.search(r"\btbd\b|\bto be decided\b", n.get("label", ""), re.I):
+            warns.append("node %r is marked TBD but carries a service icon. Do not pick a service the source has not chosen: use a module box with \"tbd\": true" % n["id"])
         if len(n.get("label", "")) > 0 and max(len(x) for x in n["label"].split("\n")) > 18:
             warns.append("node %r label has a line over 18 characters; add a \\n" % n["id"])
     if len(nodes) > MAX_NODES:
@@ -188,12 +208,21 @@ class Layout:
         self.zones = {z["id"]: z for z in spec.get("zones", [])}
         self.icons = {}
         self.pos = {}
+        mods = [n for n in spec["nodes"] if is_module(n)]
+        mod_lines = max([len([l for l in n.get("label", "").split("\n") if l]) for n in mods] or [1])
+        mod_w = max([150] + [max(len(l) for l in n["label"].split("\n")) * CHAR_W + 36 for n in mods])
         for n in spec["nodes"]:
-            ref = n["icon"]
-            path = fetch_icons.resolve(ref)
-            n["_file"] = path
-            n["_aws"] = ref.startswith(("aws:", "plantuml:"))
-            n["_size"] = n.get("size") or (ICON if n["_aws"] else ICON_GENERIC)
+            if is_module(n):
+                n["_file"], n["_aws"], n["_module"], n["_recolor"] = None, False, True, False
+                n["_w"] = n.get("width") or mod_w
+                n["_h"] = n.get("height") or MODULE_H + (mod_lines - 1) * LABEL_LINE
+            else:
+                ref = n["icon"]
+                n["_file"] = fetch_icons.resolve(ref)
+                n["_aws"] = ref.startswith(("aws:", "plantuml:"))
+                n["_module"] = False
+                n["_recolor"] = ref.startswith("lucide:")      # only line icons are recolored; AWS icons stay as AWS draws them
+                n["_w"] = n["_h"] = n.get("size") or (ICON if n["_aws"] else ICON_GENERIC)
             self.pos[n["id"]] = (self.x0 + n["at"][0] * self.dx, self.y0 + n["at"][1] * self.dy)
         self.boxes = {}
         for zid in self.zones:
@@ -207,7 +236,9 @@ class Layout:
     def node_box(self, i):
         n = self.nodes[i]
         x, y = self.pos[i]
-        s = n["_size"]
+        if n["_module"]:
+            return (x - n["_w"] / 2, y - n["_h"] / 2, x + n["_w"] / 2, y + n["_h"] / 2)
+        s = n["_w"]
         lines = self.label_lines(n)
         w = max([s] + [len(l) * CHAR_W for l in lines])
         if n.get("label_side") == "top":
@@ -218,7 +249,9 @@ class Layout:
         """The icon and its label as two rectangles, each grown by grow. No line may enter them."""
         n = self.nodes[i]
         x, y = self.pos[i]
-        s = n["_size"]
+        if n["_module"]:
+            return [(x - n["_w"] / 2 - grow, y - n["_h"] / 2 - grow, x + n["_w"] / 2 + grow, y + n["_h"] / 2 + grow)]
+        s = n["_w"]
         lines = self.label_lines(n)
         out = [(x - s / 2 - grow, y - s / 2 - grow, x + s / 2 + grow, y + s / 2 + grow)]
         if lines:
@@ -276,12 +309,12 @@ class Layout:
             # Ports sit on the padded outline of icon plus label, so an arrow never touches a label.
             cx, cy = self.pos[i]
             n = self.nodes[i]
-            h = n["_size"] / 2
-            lab = 8 + len(self.label_lines(n)) * LABEL_LINE if self.label_lines(n) else 0
+            hw, hh = n["_w"] / 2, n["_h"] / 2
+            lab = 8 + len(self.label_lines(n)) * LABEL_LINE if (self.label_lines(n) and not n["_module"]) else 0
             on_top = n.get("label_side") == "top"
-            x, y = {"left": (cx - h - GAP, cy), "right": (cx + h + GAP, cy),
-                    "top": (cx, cy - h - GAP - (lab if on_top else 0)),
-                    "bottom": (cx, cy + h + GAP + (0 if on_top else lab))}[side]
+            x, y = {"left": (cx - hw - GAP, cy), "right": (cx + hw + GAP, cy),
+                    "top": (cx, cy - hh - GAP - (lab if on_top else 0)),
+                    "bottom": (cx, cy + hh + GAP + (0 if on_top else lab))}[side]
         return (x + off, y) if side in ("top", "bottom") else (x, y + off)
 
     def centre(self, i):
@@ -427,6 +460,25 @@ def hop_path(pts, verticals):
     return d
 
 
+def badge_spot(pts):
+    """Centre of the numbered step badge for an arrow: just after its start, or mid-way on a short first run."""
+    a, b = pts[0], pts[1]
+    run = math.hypot(b[0] - a[0], b[1] - a[1])
+    t = min(BADGE_AT, run / 2) / (run or 1)
+    return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+
+
+def badge_rect(centre, text):
+    w = max(2 * BADGE_R, len(text) * 9 + 14)
+    return (centre[0] - w / 2, centre[1] - BADGE_R, centre[0] + w / 2, centre[1] + BADGE_R)
+
+
+def badge_svg(centre, text):
+    x0, y0, x1, y1 = badge_rect(centre, text)
+    return ('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%d" fill="%s" stroke="#fff" stroke-width="2"/>' % (x0, y0, x1 - x0, y1 - y0, BADGE_R, INK)
+            + '<text x="%.1f" y="%.1f" font-family="%s" font-size="15" font-weight="bold" text-anchor="middle" fill="#fff">%s</text>' % (centre[0], centre[1] + 5.5, FONT, esc(text)))
+
+
 def label_candidates(pts, w, h):
     """Rectangles (x, y, w, h) where an edge label could sit, best first, with the segment each belongs to."""
     order = sorted(range(len(pts) - 1), key=lambda i: -(abs(pts[i + 1][0] - pts[i][0]) + abs(pts[i + 1][1] - pts[i][1])))
@@ -472,11 +524,12 @@ def label_penalty(rect, k, anchor, routed, lay, placed):
     return p
 
 
-def place_labels(routed, lay):
-    """Choose a clean spot for every edge label. Returns a list of (rect, lines, penalty) by edge index."""
-    placed, result = [], []
+def place_labels(routed, lay, reserved=()):
+    """Choose a clean spot for every edge label. Returns a list of (rect, lines, penalty) by edge index.
+    reserved holds rectangles (the step badges) that no label may cover."""
+    placed, result = list(reserved), []
     for k, (e, pts) in enumerate(routed):
-        label = ((str(e["step"]) + " ") if e.get("step") else "") + e.get("label", "")
+        label = e.get("label", "")
         if not label.strip():
             result.append(None)
             continue
@@ -560,7 +613,8 @@ def build_svg(spec, lay):
             by = (y1 - 10 - BADGE) if bottom else (y0 + 10)
             out.append('<image x="%.1f" y="%.1f" width="%d" height="%d" xlink:href="%s"/>' % (x0 + 14, by, BADGE, BADGE, data_uri(badge)))
     labels = []
-    placed = place_labels(routed, lay)
+    badges = {k: (badge_spot(pts), str(e["step"])) for k, (e, pts) in enumerate(routed) if e.get("step")}
+    placed = place_labels(routed, lay, [badge_rect(c, t) for c, t in badges.values()])
     drawn = []
     for k, (e, pts) in enumerate(routed):
         color, dash = EDGE_STYLES[e.get("style", "solid")]
@@ -587,13 +641,23 @@ def build_svg(spec, lay):
             labels.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="4" fill="#fff"/>' % (rect[0], rect[1], rect[2], rect[3]))
             labels.append(text_block(rect[0] + rect[2] / 2, rect[1] + 17, lines, 15, color, anchor="middle", halo=False))
     out.extend(part for jumps, part in sorted(drawn, key=lambda t: t[0]))   # jumping lines last, so the gap shows
+    for centre, text in badges.values():
+        out.append(badge_svg(centre, text))
     for i, n in lay.nodes.items():
         x, y = lay.pos[i]
-        s = n["_size"]
         f = n["_file"]
-        uri = data_uri(f, recolor=INK if f.endswith(".svg") else None)
-        out.append('<image x="%.1f" y="%.1f" width="%d" height="%d" xlink:href="%s"/>' % (x - s / 2, y - s / 2, s, s, uri))
         lines = lay.label_lines(n)
+        if n["_module"]:
+            w, h = n["_w"], n["_h"]
+            dash = ' stroke-dasharray="8 6"' if n.get("tbd") else ""
+            col = "#7D8998" if n.get("tbd") else INK
+            out.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="8" fill="#fff" stroke="%s" stroke-width="2"%s/>' % (x - w / 2, y - h / 2, w, h, col, dash))
+            ty = y - (len(lines) - 1) * LABEL_LINE / 2 + 5.5
+            out.append(text_block(x, ty, lines, 16, INK, halo=False))
+            continue
+        s = n["_w"]
+        uri = data_uri(f, recolor=INK if n["_recolor"] else None)
+        out.append('<image x="%.1f" y="%.1f" width="%d" height="%d" xlink:href="%s"/>' % (x - s / 2, y - s / 2, s, s, uri))
         if n.get("label_side") == "top":
             ty = y - s / 2 - 12 - (len(lines) - 1) * LABEL_LINE
         else:
@@ -654,16 +718,22 @@ def build_drawio(spec, lay, geom):
             ET.SubElement(b, "mxGeometry", {"x": str(sx(x0 + 14)), "y": str(sy(by)), "width": str(BADGE), "height": str(BADGE), "as": "geometry"})
     for i, n in lay.nodes.items():
         x, y = lay.pos[i]
-        s = n["_size"]
-        f = n["_file"]
-        uri = data_uri(f, recolor=INK if f.endswith(".svg") else None).replace(";base64,", ",")
+        if n["_module"]:
+            w, h = n["_w"], n["_h"]
+            style = "rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=%s;strokeWidth=2;fontSize=14;fontColor=%s;%s" % (
+                "#7D8998" if n.get("tbd") else INK, INK, "dashed=1;" if n.get("tbd") else "")
+            c = ET.SubElement(root, "mxCell", id="n_" + i, value=n.get("label", "").replace("\n", "<br>"), style=style, vertex="1", parent="1")
+            ET.SubElement(c, "mxGeometry", {"x": str(sx(x - w / 2)), "y": str(sy(y - h / 2)), "width": str(round(w)), "height": str(round(h)), "as": "geometry"})
+            continue
+        s = n["_w"]
+        uri = data_uri(n["_file"], recolor=INK if n["_recolor"] else None).replace(";base64,", ",")
         style = "shape=image;verticalLabelPosition=bottom;verticalAlign=top;imageAspect=0;aspect=fixed;fontSize=14;fontColor=%s;image=%s;" % (INK, uri)
         c = ET.SubElement(root, "mxCell", id="n_" + i, value=n.get("label", "").replace("\n", " "), style=style, vertex="1", parent="1")
         ET.SubElement(c, "mxGeometry", {"x": str(sx(x - s / 2)), "y": str(sy(y - s / 2)), "width": str(s), "height": str(s), "as": "geometry"})
     for k, e in enumerate(spec.get("edges", [])):
         pts, _, _ = lay.route(e)
         color, dash = EDGE_STYLES[e.get("style", "solid")]
-        label = ((str(e["step"]) + " ") if e.get("step") else "") + e.get("label", "").replace("\n", " ")
+        label = e.get("label", "").replace("\n", " ")
         style = "endArrow=classic;startArrow=%s;html=1;rounded=0;strokeWidth=2;strokeColor=%s;fontSize=13;labelBackgroundColor=#ffffff;%s" % (
             "classic" if e.get("both") else "none", color, "dashed=1;" if dash else "")
         src = ("z_" if e["from"] in lay.zones else "n_") + e["from"]
@@ -676,6 +746,11 @@ def build_drawio(spec, lay, geom):
         arr = ET.SubElement(g, "Array", {"as": "points"})
         for p in pts[1:-1]:
             ET.SubElement(arr, "mxPoint", {"x": str(sx(p[0])), "y": str(sy(p[1]))})
+        if e.get("step"):
+            x0, y0, x1, y1 = badge_rect(badge_spot(pts), str(e["step"]))
+            b = ET.SubElement(root, "mxCell", id="b%d" % k, value=str(e["step"]), vertex="1", parent="1",
+                              style="rounded=1;arcSize=50;html=1;fillColor=%s;strokeColor=#ffffff;fontColor=#ffffff;fontStyle=1;fontSize=12;" % INK)
+            ET.SubElement(b, "mxGeometry", {"x": str(sx(x0)), "y": str(sy(y0)), "width": str(round(x1 - x0)), "height": str(round(y1 - y0)), "as": "geometry"})
     return ET.tostring(mxfile, encoding="unicode")
 
 

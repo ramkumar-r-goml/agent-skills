@@ -43,7 +43,7 @@ Under the diagram, deliver a notes table with the columns Detail, Where it appli
 - Zone title: a name, plus at most one short fact in brackets, such as "(x2)" or "(encrypted at rest and in transit)".
 - One icon per AWS service. Do not repeat an icon to avoid long arrows.
 - Do not draw an icon for a thing that is only a property, such as encryption or a region. Put it in a zone title.
-- Non-AWS parts use line icons. Never draw an AWS icon for a component that is not that service.
+- Each box looks the way `icon-selection.md` says: an AWS service is its official tile, a person or outside system is an official General icon, and a custom component is a plain module box with no icon. Never draw an AWS icon for a component that is not that service, and never use a service icon for a part the source marks TBD.
 
 ## Layout
 
@@ -57,7 +57,7 @@ Under the diagram, deliver a notes table with the columns Detail, Where it appli
 
 ## Numbering and arrow direction
 
-- Every arrow on the main path carries a step number, in the order the source describes the flow. Failure arrows may go without one.
+- Every arrow on the main path carries a step number, shown as a badge, in the order the source describes the flow. Failure arrows may go without one.
 - Step numbers are unique. Arrows that run in parallel or branch from one step use sub-steps: 2a, 2b. Do not reuse a number.
 - The journey starts and ends at the actor. If the source says the user sees the answer, the last arrow reaches the user, and the first arrow leaves the user.
 - Use one-way arrows when the request and the reply are different steps (a request at step 1, a reply at step 8). Use a two-way arrow only for one synchronous call that has one step number, such as a lookup that returns at once.
@@ -76,7 +76,7 @@ These rules are about how the diagram looks and reads. The renderer applies the 
 - Group icons sit in the top-left corner of the container, level with the title. The renderer adds the official AWS Cloud, Region, VPC and account icons for those container styles. Use `icon` for another group icon, or `"icon": "none"` for no icon.
 - Use an official container style only when the source names it: `aws` for the AWS Cloud, `region`, `vpc`, `account`. Never add a VPC or an account to make the picture look more complete. Use `env` (grey, dashed) for an environment the source names without a network or account.
 - A service the source creates once per environment goes inside the environment container. A store drawn outside an environment (x2) container reads as shared between environments.
-- A CI/CD tool that is an AWS service uses its AWS icon inside the cloud boundary. A tool outside AWS keeps its own name (for example "GitHub Actions") with a line icon, outside the boundary.
+- A CI/CD tool that is an AWS service uses its AWS icon inside the cloud boundary. A tool outside AWS keeps its own name (for example "GitHub Actions") as a module box, outside the boundary.
 - Two arrows that carry the same words get different labels that say the direction (for example "API key" in and "Read API key" out).
 
 ## Checking against a diagram that already exists

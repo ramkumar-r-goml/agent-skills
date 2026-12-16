@@ -2,10 +2,13 @@
 """Download and look up icons for architecture diagrams. Standard library only.
 
 Icon packs, all fetched on demand into a cache folder and never stored in this repo:
-  aws     AWS service icons (about 500 PNG files, 300 px) taken from the PyPI wheel of the MIT-licensed
-          `diagrams` package. The images are AWS Architecture Icons, used under AWS's own terms.
+  aws     The official AWS Architecture Icons as SVG (current flat-tile style): about 300 service icons, 470 resource
+          icons including the General set (User, Users, Document, Client ...), 15 group icons and 26 category icons.
+          Taken from the npm package `aws-icons` (MIT wrapper, built from the AWS asset package). The images are
+          AWS Architecture Icons, used under AWS's own terms.
   lucide  Generic line icons (user, monitor, search ...) from the ISC-licensed `lucide-static` npm package.
-  plantuml  Fallback AWS pack: github.com/awslabs/aws-icons-for-plantuml, 64 px PNG, CC BY-ND 2.0.
+  plantuml  Fallback AWS pack: github.com/awslabs/aws-icons-for-plantuml, 64 px PNG, CC BY-ND 2.0. Used only when
+          the aws pack is missing a group icon.
 
 Usage:
   fetch_icons.py setup [aws|lucide|plantuml ...]   download packs (default: aws lucide plantuml)
@@ -13,7 +16,9 @@ Usage:
   fetch_icons.py path REF                          print the file for a reference such as aws:ec2
   fetch_icons.py where                             print the cache folder
 
-A reference is `aws:ec2`, `aws:compute/ec2`, `lucide:search`, or `file:/path/to/icon.png`.
+A reference is `aws:lambda` (short name), `aws:service/AWSLambda` (exact), `aws:resource/Users` (General icon),
+`aws:group/AWSCloud`, `lucide:search`, or `file:/path/to/icon.svg`. In the aws pack the folders are
+service/, resource/, group/ and category/.
 """
 import glob
 import os
@@ -43,18 +48,22 @@ def _run(cmd, cwd=None):
         raise RuntimeError("%s failed: %s" % (" ".join(cmd[:3]), (proc.stderr or proc.stdout).strip()[-400:]))
 
 
+AWS_FOLDERS = {"architecture-service": "service", "resource": "resource", "architecture-group": "group", "category": "category"}
+
+
 def setup_aws():
     with tempfile.TemporaryDirectory() as tmp:
-        _run([sys.executable, "-m", "pip", "download", "diagrams", "--no-deps", "-d", tmp])
-        wheel = glob.glob(os.path.join(tmp, "diagrams-*.whl"))[0]
+        _run(["npm", "pack", "aws-icons@3", "--pack-destination", tmp])
+        tgz = glob.glob(os.path.join(tmp, "aws-icons-*.tgz"))[0]
         dest = pack_dir("aws")
         shutil.rmtree(dest, ignore_errors=True)
-        with zipfile.ZipFile(wheel) as z:
-            for name in z.namelist():
-                if name.startswith("resources/aws/") and name.endswith(".png"):
-                    target = os.path.join(dest, name[len("resources/aws/"):])
+        with tarfile.open(tgz) as t:
+            for m in t.getmembers():
+                parts = m.name.split("/")
+                if m.isfile() and len(parts) == 4 and parts[1] == "icons" and parts[2] in AWS_FOLDERS and m.name.endswith(".svg"):
+                    target = os.path.join(dest, AWS_FOLDERS[parts[2]], parts[3])
                     os.makedirs(os.path.dirname(target), exist_ok=True)
-                    with z.open(name) as src, open(target, "wb") as out:
+                    with t.extractfile(m) as src, open(target, "wb") as out:
                         shutil.copyfileobj(src, out)
     return dest
 
@@ -96,6 +105,45 @@ def list_pack(pack):
     return sorted(out)
 
 
+# Short names people use, mapped to the exact icon. Anything not listed is found by its product name.
+ALIASES = {
+    "s3": "service/AmazonSimpleStorageService", "glacier": "service/AmazonSimpleStorageServiceGlacier",
+    "ec2": "service/AmazonEC2", "lambda": "service/AWSLambda", "fargate": "service/AWSFargate",
+    "ecs": "service/AmazonElasticContainerService", "eks": "service/AmazonElasticKubernetesService",
+    "ecr": "service/AmazonElasticContainerRegistry", "batch": "service/AWSBatch",
+    "rds": "service/AmazonRDS", "aurora": "service/AmazonAurora", "dynamodb": "service/AmazonDynamoDB",
+    "documentdb": "service/AmazonDocumentDB", "elasticache": "service/AmazonElastiCache",
+    "redshift": "service/AmazonRedshift", "opensearch": "service/AmazonOpenSearchService",
+    "athena": "service/AmazonAthena", "glue": "service/AWSGlue", "kinesis": "service/AmazonKinesis",
+    "bedrock": "service/AmazonBedrock", "agentcore": "service/AmazonBedrockAgentCore",
+    "sagemaker": "service/AmazonSageMakerAI", "textract": "service/AmazonTextract",
+    "comprehend": "service/AmazonComprehend", "kendra": "service/AmazonKendra", "rekognition": "service/AmazonRekognition",
+    "transcribe": "service/AmazonTranscribe", "translate": "service/AmazonTranslate", "a2i": "service/AmazonAugmentedAIA2I",
+    "apigateway": "service/AmazonAPIGateway", "api-gateway": "service/AmazonAPIGateway",
+    "cloudfront": "service/AmazonCloudFront", "route53": "service/AmazonRoute53", "vpc": "service/AmazonVirtualPrivateCloud",
+    "alb": "service/ElasticLoadBalancing", "elb": "service/ElasticLoadBalancing", "waf": "service/AWSWAF",
+    "sqs": "service/AmazonSimpleQueueService", "sns": "service/AmazonSimpleNotificationService",
+    "ses": "service/AmazonSimpleEmailService", "eventbridge": "service/AmazonEventBridge",
+    "stepfunctions": "service/AWSStepFunctions", "step-functions": "service/AWSStepFunctions",
+    "cognito": "service/AmazonCognito", "iam": "service/AWSIdentityandAccessManagement",
+    "kms": "service/AWSKeyManagementService", "secretsmanager": "service/AWSSecretsManager",
+    "acm": "service/AWSCertificateManager", "guardduty": "service/AmazonGuardDuty", "shield": "service/AWSShield",
+    "cloudwatch": "service/AmazonCloudWatch", "cloudtrail": "service/AWSCloudTrail", "xray": "service/AWSXRay",
+    "budgets": "service/AWSBudgets", "config": "service/AWSConfig", "ssm": "service/AWSSystemsManager",
+    "cloudformation": "service/AWSCloudFormation", "cdk": "service/AWSCloudDevelopmentKit",
+    "codepipeline": "service/AWSCodePipeline", "codebuild": "service/AWSCodeBuild", "codecommit": "service/AWSCodeCommit",
+    "codedeploy": "service/AWSCodeDeploy", "amplify": "service/AWSAmplify", "appsync": "service/AWSAppSync",
+    "transfer": "service/AWSTransferFamily", "organizations": "service/AWSOrganizations",
+    "cloud": "group/AWSCloudlogo", "aws-cloud": "group/AWSCloudlogo", "region": "group/Region",
+    "vpc-group": "group/VirtualprivatecloudVPC", "account": "group/AWSAccount",
+}
+KINDS = ("service", "resource", "group", "category")
+
+
+def _strip(stem):
+    return re.sub(r"^(amazon|aws)", "", norm(stem))
+
+
 def resolve(ref):
     """Return the file for an icon reference, or raise ValueError with suggestions."""
     if ref.startswith("file:"):
@@ -111,13 +159,28 @@ def resolve(ref):
     if not os.path.isdir(pack_dir(pack)):
         raise ValueError("icon pack %r is not downloaded. Run: fetch_icons.py setup %s" % (pack, pack))
     entries = [(r.split(":", 1)[1], f) for r, f in list_pack(pack)]
-    for key, f in entries:                       # exact path, e.g. compute/ec2
+    for key, f in entries:                       # exact path, e.g. service/AWSLambda
         if key.lower() == name.lower():
             return f
+    if pack == "aws":
+        alias = ALIASES.get(name.lower())
+        if alias:
+            for key, f in entries:
+                if key == alias:
+                    return f
+        name = name.split("/")[-1]               # old style refs such as compute/ec2 still work by their last part
+        alias = ALIASES.get(name.lower())
+        if alias:
+            for key, f in entries:
+                if key == alias:
+                    return f
     want = norm(name.split("/")[-1])
+    order = {k: i for i, k in enumerate(KINDS)}
     exact = [(k, f) for k, f in entries if norm(k.split("/")[-1]) == want]
+    if not exact and pack == "aws":
+        exact = [(k, f) for k, f in entries if _strip(k.split("/")[-1]) == want]
     if exact:
-        exact.sort(key=lambda kf: ("rounded" in kf[0], len(kf[0])))   # prefer the square variant
+        exact.sort(key=lambda kf: (order.get(kf[0].split("/")[0], 9), "rounded" in kf[0], len(kf[0])))
         return exact[0][1]
     near = sorted((k for k, _ in entries if want and want in norm(k)), key=len)[:8]
     raise ValueError("no icon %r in pack %s. Closest: %s" % (name, pack, ", ".join(near) or "none"))
@@ -129,6 +192,8 @@ def search(query):
     for pack in PACKS:
         if os.path.isdir(pack_dir(pack)):
             hits += [r for r, _ in list_pack(pack) if want in norm(r)]
+    if want in ALIASES:
+        hits.insert(0, "aws:" + ALIASES[want] + "   (short name aws:%s)" % want)
     return hits
 
 

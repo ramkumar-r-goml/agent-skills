@@ -17,7 +17,7 @@ Input is any source: a proposal or SOW, a design doc, meeting notes, a repo, an 
 
 1. **Read and extract.** Build a private fact sheet with these rows, each item tagged with where it was found: actors and outside systems; AWS services and other components; data stores; the main flow in order; side flows (feedback, errors, fallback, deploy, monitoring); trust and ownership boundaries; environments and region; security rules; numbers and limits; what is out of scope.
 2. **Choose the layer for each fact.** Use `references/design-rules.md`. Short version: structure and flow go on the diagram, numbers and rules go in the notes, out-of-scope items are left out and listed in the notes.
-3. **Get the icons.** Run `python3 scripts/fetch_icons.py setup` once. Find names with `python3 scripts/fetch_icons.py search ec2`. Use an AWS icon for every AWS service, and a line icon (`lucide:`) for everything else. Do not draw or edit icons by hand.
+3. **Choose the icons.** Run `python3 scripts/fetch_icons.py setup` once. Find names with `python3 scripts/fetch_icons.py search ec2`. Pick each node's look with `references/icon-selection.md`, which follows how AWS draws its own diagrams: an official service tile for an AWS service, an official General icon for a person or an outside system, and a plain labelled module box (`"kind": "module"`) for a component of the system that is not an AWS service. A service the source leaves TBD is a dashed module box. Do not use `lucide:` icons for system components, and do not draw or edit icons by hand.
 4. **Write the spec.** A JSON file in the format of `references/spec-format.md`. Start from `assets/example-spec.json`. Place nodes on a grid, flow left to right, group with zones.
 5. **Render.** `python3 scripts/render_diagram.py SPEC.json OUT_PREFIX --drawio`. Run it with `--check` first. It writes OUT_PREFIX.svg, .png, and .drawio.
 6. **Look at the PNG.** Open the image and fix what you see: crossing lines, a label on top of a line or a node, an arrow touching a label, a box title cut off, an arrow that points at the wrong thing. Fix every warning from `--check`. Re-render. Plan on two or three passes.
@@ -41,7 +41,8 @@ Input is any source: a proposal or SOW, a design doc, meeting notes, a repo, an 
 - Group icons are in the top-left corner of their container. The AWS Cloud container has its official icon. A VPC, region or account container appears only if the source names it.
 - Per-environment services sit inside the environment container.
 - Every box label is 1 to 4 words. Every arrow label is 2 to 5 words. No sentences, no bullets, no descriptions inside boxes.
-- No icon was recolored, redrawn, or stretched.
+- No icon was recolored, redrawn, or stretched. Every AWS service is an official tile, every person or outside system an official General icon, every custom component a plain module box, and no node carries a service icon the source did not choose.
+- Step numbers are badges on the arrows, and all icons are one size.
 
 ## Rules that are easy to get wrong
 
@@ -53,12 +54,13 @@ Input is any source: a proposal or SOW, a design doc, meeting notes, a repo, an 
 
 ## Licensing of the icons
 
-AWS service icons are free to use in architecture diagrams under AWS's icon terms, but they are not unrestricted. Use them unmodified, do not imply AWS endorses the work, and keep the credit line the renderer adds to the footer. The pack is downloaded when needed from the PyPI wheel of the MIT-licensed `diagrams` package, with the CC BY-ND 2.0 `awslabs/aws-icons-for-plantuml` repo for the official group icons (AWS Cloud, Region, VPC, account) and as a fallback for service icons. Line icons come from the ISC-licensed `lucide-static` package. Icons are never stored in this repo. Details are in `references/icons-and-licenses.md`.
+The official AWS service and General icons are free to use in architecture diagrams under AWS's icon terms, but they are not unrestricted. Use them unmodified, do not imply AWS endorses the work, and keep the credit line the renderer adds to the footer. The pack is downloaded when needed as SVG from the npm package `aws-icons` (an MIT wrapper around the AWS asset package, current release), which holds the service tiles, the General icons and the group icons (AWS Cloud, Region, VPC, account). The CC BY-ND 2.0 `awslabs/aws-icons-for-plantuml` repo is only a fallback for a missing group icon. Line icons from the ISC-licensed `lucide-static` package remain available but are not used for system components. Icons are never stored in this repo. Details are in `references/icons-and-licenses.md`.
 
 ## Files
 
 - `references/design-rules.md`: what goes on the diagram and what goes beneath it, layout rules, label rules, and the notes table.
 - `references/spec-format.md`: the JSON spec, ports, routing lanes, and styles.
+- `references/icon-selection.md`: how AWS draws its own diagrams and the rule for choosing each node's icon or box.
 - `references/icons-and-licenses.md`: icon sources, how to look up a name, and license terms.
 - `scripts/fetch_icons.py`: downloads icon packs, searches them, resolves a reference to a file.
 - `scripts/render_diagram.py`: spec to SVG, PNG, and draw.io. Standard library only. The PNG needs `rsvg-convert`, `cairosvg`, or `inkscape`; without one, deliver the SVG and say so.

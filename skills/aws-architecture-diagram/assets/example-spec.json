@@ -4,7 +4,7 @@
     {
       "id": "user",
       "label": "User",
-      "icon": "lucide:user",
+      "icon": "aws:user",
       "at": [
         0,
         0
@@ -13,7 +13,7 @@
     {
       "id": "app",
       "label": "Client App",
-      "icon": "lucide:monitor",
+      "icon": "aws:client",
       "at": [
         0,
         1.6
@@ -22,7 +22,7 @@
     {
       "id": "sources",
       "label": "Knowledge Sources",
-      "icon": "lucide:file-text",
+      "icon": "aws:documents",
       "at": [
         0,
         -1.0
@@ -31,97 +31,97 @@
     {
       "id": "auth",
       "label": "Auth and\nOrg Scope",
-      "icon": "lucide:shield-check",
       "at": [
         1.85,
         1.6
-      ]
+      ],
+      "kind": "module"
     },
     {
       "id": "answer",
       "label": "Answer API",
-      "icon": "lucide:send",
       "at": [
         2.64,
         0
-      ]
+      ],
+      "kind": "module"
     },
     {
       "id": "ingest",
       "label": "Ingest API",
-      "icon": "lucide:log-in",
       "at": [
         2.64,
         1.0
-      ]
+      ],
+      "kind": "module"
     },
     {
       "id": "feedback_api",
       "label": "Feedback API",
-      "icon": "lucide:pencil",
       "at": [
         2.64,
         2.3
-      ]
+      ],
+      "kind": "module"
     },
     {
       "id": "validate",
       "label": "Input\nValidation",
-      "icon": "lucide:circle-check",
       "at": [
         3.71,
         1.0
-      ]
+      ],
+      "kind": "module"
     },
     {
       "id": "retrieve",
       "label": "Retrieval",
-      "icon": "lucide:search",
       "at": [
         4.71,
         1.0
-      ]
+      ],
+      "kind": "module"
     },
     {
       "id": "rules",
       "label": "Rules\nEngine",
-      "icon": "lucide:cpu",
       "at": [
         5.71,
         1.0
-      ]
+      ],
+      "kind": "module"
     },
     {
       "id": "reason",
       "label": "Reasoning\nAgents",
-      "icon": "lucide:brain",
       "at": [
         6.71,
         1.0
-      ]
+      ],
+      "kind": "module"
     },
     {
       "id": "adapter",
       "label": "Model\nAdapter",
-      "icon": "lucide:activity",
       "at": [
         7.71,
         1.0
-      ]
+      ],
+      "kind": "module"
     },
     {
       "id": "handler",
       "label": "Feedback\nHandler",
-      "icon": "lucide:git-merge",
       "at": [
         6.71,
         2.3
-      ]
+      ],
+      "kind": "module"
     },
     {
       "id": "os",
       "label": "Amazon\nOpenSearch",
-      "icon": "aws:analytics/amazon-opensearch-service",
+      "icon": "aws:opensearch",
       "at": [
         9.4,
         -1.0
@@ -130,7 +130,7 @@
     {
       "id": "cw",
       "label": "Amazon\nCloudWatch",
-      "icon": "aws:management/cloudwatch",
+      "icon": "aws:cloudwatch",
       "at": [
         9.4,
         0.22
@@ -139,7 +139,7 @@
     {
       "id": "bedrock",
       "label": "Amazon\nBedrock",
-      "icon": "aws:ml/bedrock",
+      "icon": "aws:bedrock",
       "at": [
         9.4,
         1.0
@@ -148,7 +148,7 @@
     {
       "id": "ddb",
       "label": "Amazon\nDocumentDB",
-      "icon": "aws:database/documentdb-mongodb-compatibility",
+      "icon": "aws:documentdb",
       "at": [
         9.4,
         2.3
@@ -157,7 +157,7 @@
     {
       "id": "cicd",
       "label": "CI/CD Pipeline",
-      "icon": "aws:devtools/codepipeline",
+      "icon": "aws:codepipeline",
       "at": [
         1.6,
         4.3
@@ -204,7 +204,7 @@
       "id": "svc",
       "label": "Service on EC2",
       "style": "compute",
-      "icon": "aws:compute/ec2",
+      "icon": "aws:ec2",
       "contains": [
         "api",
         "pipe"
@@ -476,5 +476,8 @@
       "out_side": "right",
       "in_side": "bottom"
     }
-  ]
+  ],
+  "grid": {
+    "dx": 350
+  }
 }
