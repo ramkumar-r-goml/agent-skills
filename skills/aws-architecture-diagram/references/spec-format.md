@@ -20,13 +20,16 @@ One JSON file. `assets/example-spec.json` is a full example.
 | Field | Meaning |
 |---|---|
 | `id` | Unique name used by zones and edges |
-| `label` | 1 to 4 words. `\n` breaks a line. Lines over 18 characters raise a warning |
-| `icon` | `aws:compute/ec2`, `aws:ec2`, `lucide:search`, or `file:/path/icon.png` |
+| `label` | 1 to 4 words. `\n` breaks a line. Lines over 18 characters raise a warning. Shown under an icon, or inside a module box |
+| `icon` | `aws:ec2` (service tile), `aws:users` (General icon), or `file:/path/icon.svg`. Leave it out for a module box. `lucide:` still works but warns |
+| `kind` | `"module"` draws a plain white rounded box with the label inside, for a custom component that is not an AWS service. Set when `icon` is missing or `"none"` |
+| `dashed` | `true` on a module draws a dashed grey box, for an optional or planned part |
+| `width`, `height` | Module box size in pixels. All modules share one size by default, set by the longest label |
 | `at` | `[col, row]` |
 | `label_side` | `"top"` puts the label above the icon. Default is below |
-| `size` | Icon size in pixels. Defaults are 110 for AWS icons and 96 for line icons |
+| `size` | Icon size in pixels. Default 96 for every AWS icon, so all icons match |
 
-Look up icon names with `python3 scripts/fetch_icons.py search NAME`. A short name such as `aws:ec2` is matched by file name, and the square icon wins over the `-rounded` variant. A full path such as `aws:database/documentdb-mongodb-compatibility` is exact.
+Look up icon names with `python3 scripts/fetch_icons.py search NAME`. A short name such as `aws:s3` or `aws:iam` is built in; other names match the product name without "Amazon" or "AWS". A full path such as `aws:service/AWSLambda` or `aws:resource/Users` is exact. How to choose is in `references/icon-selection.md`.
 
 ## Zones
 
@@ -39,7 +42,7 @@ A zone draws a box around the nodes and zones it contains. The size is computed,
 | `style` | `aws`, `region`, `vpc`, `account`, `env`, `compute`, `api`, `pipeline`, `external`, `data`, `neutral` |
 | `color`, `bg` | Override the style colors with hex values |
 | `title_side` | `"bottom"` moves the title to the bottom edge, useful when lines leave the top of the zone |
-| `icon` | A group icon shown in the top-left corner, level with the title, such as `aws:compute/lambda`. Styles `aws`, `region`, `vpc` and `account` get the official group icon by default. `"icon": "none"` hides it |
+| `icon` | A group icon shown in the top-left corner, level with the title, such as `aws:lambda`. Styles `aws`, `region`, `vpc` and `account` get the official group icon by default. `"icon": "none"` hides it |
 | `pad`, `extra` | Extra space in pixels: `pad` on every side, `extra` as `[left, top, right, bottom]` |
 
 Nest zones by listing one zone in another's `contains`. A loop is an error.
@@ -49,7 +52,7 @@ Nest zones by listing one zone in another's `contains`. A loop is an error.
 | Field | Meaning |
 |---|---|
 | `from`, `to` | A node id, or a zone id to attach to the zone border |
-| `step` | Number or sub-step shown before the label, such as `3` or `"4a"`. Each value is used once |
+| `step` | Number or sub-step shown as a dark numbered badge on the arrow, such as `3` or `"4a"`. Each value is used once. Do not put the number in `label` |
 | `label` | 2 to 5 words. `\n` breaks a line |
 | `style` | `solid`, `dashed`, `alert` (dashed red) |
 | `both` | Arrowheads at both ends |
@@ -78,12 +81,12 @@ Pick lane rows between node rows. Give each lane its own row or column so lanes 
 
 ## Output
 
-`render_diagram.py SPEC OUT_PREFIX` writes `OUT_PREFIX.svg` and `.png`. `--drawio` adds `.drawio`, which has editable boxes, icons, and arrows with their routes. The draw.io file is meant for hand edits and may route a few arrows slightly differently than the PNG. `--scale 2` doubles the PNG size.
+Module boxes are wider than icons, so give a diagram with many modules a wider `grid.dx` (about 300 to 350) to keep arrow labels clear. `render_diagram.py SPEC OUT_PREFIX` writes `OUT_PREFIX.svg` and `.png`. `--drawio` adds `.drawio`, which has editable boxes, icons, and arrows with their routes. The draw.io file is meant for hand edits and may route a few arrows slightly differently than the PNG. `--scale 2` doubles the PNG size.
 
 ## Warnings from `--check`
 
 `--check` also lays the diagram out, so it reports visual problems as well as spec problems.
 
-Spec: more than about 26 nodes; a label line over 18 characters; an arrow label over 28 characters; a step number used by two arrows; an arrow that joins two numbered steps and has no number; a two-way arrow with no step; more than 40% of arrows without a label; an orphan node.
+Spec: a `lucide:` icon on a node; more than about 26 nodes; a label line over 18 characters; an arrow label over 28 characters; a step number used by two arrows; an arrow that joins two numbered steps and has no number; a two-way arrow with no step; more than 40% of arrows without a label; an orphan node.
 
 Layout: an arrow that runs through the icon or label of a node; an arrow with more than three bends; an arrow that turns on empty canvas outside every container; an edge label that crowds a node, a line or a border.

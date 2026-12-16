@@ -1,16 +1,16 @@
 # Icons and licenses
 
-This is a record for maintainers, not legal advice. Checked 2026-12-02.
+This is a record for maintainers, not legal advice. Checked 2026-12-16.
 
 ## Sources
 
 | Pack | Where it comes from | What it holds | License of the package | Notes |
 |---|---|---|---|---|
-| `aws` | The PyPI wheel of [`diagrams`](https://pypi.org/project/diagrams/), folder `resources/aws` | About 500 AWS service icons, 300 px PNG, grouped by category | MIT for the package code | The images are AWS Architecture Icons. Their use is governed by AWS's icon terms, not by the package license |
-| `lucide` | The npm package [`lucide-static`](https://www.npmjs.com/package/lucide-static), folder `icons` | Generic line icons as SVG, such as user, monitor, search | ISC | Recoloring is allowed. The renderer sets the stroke to the diagram's ink color |
-| `plantuml` | [awslabs/aws-icons-for-plantuml](https://github.com/awslabs/aws-icons-for-plantuml), folder `dist` | AWS icons, 64 px PNG | Icons CC BY-ND 2.0, code MIT | Source of the official group icons (AWS Cloud, Region, VPC, account) in the top-left corner of containers, and fallback when `aws` cannot be downloaded. Low resolution. If the pack is missing, containers are drawn without a group icon |
+| `aws` | The npm package [`aws-icons`](https://www.npmjs.com/package/aws-icons), built from the official AWS asset package (checked: version 3.3.0, AWS release 01/30/2026) | About 300 service tiles, 470 resource icons including the General set, 15 group icons, 26 category icons, all SVG | MIT for the package wrapper | The images are AWS Architecture Icons, governed by AWS's icon terms. The current flat-tile style that AWS blogs use. Replaces the older PNG pack from the `diagrams` package, whose icons were the dated rounded-gradient style |
+| `lucide` | The npm package [`lucide-static`](https://www.npmjs.com/package/lucide-static), folder `icons` | Generic line icons as SVG | ISC | Not used for system components. The renderer still recolors them if a spec asks for one |
+| `plantuml` | [awslabs/aws-icons-for-plantuml](https://github.com/awslabs/aws-icons-for-plantuml), folder `dist` | AWS icons, 64 px PNG | Icons CC BY-ND 2.0, code MIT | Fallback for a group icon (AWS Cloud, Region, VPC, account) that the `aws` pack lacks. Low resolution. If both are missing, containers are drawn without a group icon |
 
-`fetch_icons.py setup` downloads packs into `~/.cache/aws-architecture-diagram/` (set `ARCH_ICON_CACHE` to change it). The wheel is downloaded with `pip download` and unpacked from the archive, so nothing is installed into the Python environment. Icons are never copied into this repo, because the AWS icons carry a no-derivatives term and this repo does not redistribute them.
+`fetch_icons.py setup` downloads packs into `~/.cache/aws-architecture-diagram/` (set `ARCH_ICON_CACHE` to change it). The aws pack is downloaded with `npm pack` and unpacked from the archive, so nothing is installed. The official download from AWS (aws.amazon.com/architecture/icons) is the source of truth, but its CDN may be blocked in a sandbox; the npm pack carries the same SVG files. Icons are never copied into this repo, because the AWS icons carry a no-derivatives term and this repo does not redistribute them.
 
 ## What the AWS terms mean in practice
 
@@ -26,25 +26,26 @@ If a legal review is needed, ask the owner. Do not treat this file as the answer
 
 ```
 python3 scripts/fetch_icons.py search opensearch
-python3 scripts/fetch_icons.py path aws:ec2
+python3 scripts/fetch_icons.py path aws:s3
 ```
 
-- `aws:ec2` matches by file name. If a name matches nothing, the error lists the closest names.
-- `aws:compute/ec2` is the exact path and always wins.
-- Some services are filed under their full product name: `aws:analytics/amazon-opensearch-service`, `aws:database/documentdb-mongodb-compatibility`, `aws:ml/bedrock`.
-- If the service has no icon in the pack, use a `lucide:` icon and name the service in the label. Do not substitute a different AWS service's icon.
+- `aws:s3` and other short names are built in. Other names match the product name without "Amazon" or "AWS".
+- `aws:service/AmazonSimpleStorageService` is the exact path and always wins. Folders: `service/`, `resource/` (General icons and resource icons), `group/`, `category/`.
+- Old style refs such as `aws:compute/ec2` still resolve by their last part.
+- If the service has no icon, use a module box and name the service in the label. Do not substitute a different AWS service's icon.
 
 ## Common services
 
 | Service | Reference |
 |---|---|
-| EC2 | `aws:compute/ec2` |
-| Lambda | `aws:compute/lambda` |
-| S3 | `aws:storage/simple-storage-service-s3` |
-| Bedrock | `aws:ml/bedrock` |
-| OpenSearch Service | `aws:analytics/amazon-opensearch-service` |
-| DocumentDB | `aws:database/documentdb-mongodb-compatibility` |
-| CloudWatch | `aws:management/cloudwatch` |
-| CodePipeline | `aws:devtools/codepipeline` |
+| EC2 | `aws:ec2` |
+| Lambda | `aws:lambda` |
+| S3 | `aws:s3` |
+| Bedrock | `aws:bedrock` |
+| OpenSearch Service | `aws:opensearch` |
+| DocumentDB | `aws:documentdb` |
+| CloudWatch | `aws:cloudwatch` |
+| CodePipeline | `aws:codepipeline` |
+| People and systems | `aws:user`, `aws:users`, `aws:authenticateduser`, `aws:client`, `aws:officebuilding`, `aws:document`, `aws:documents` |
 
-Confirm each with `search` before use, since names in the pack can change between releases.
+Confirm each with `search` before use, since names can change between releases.
