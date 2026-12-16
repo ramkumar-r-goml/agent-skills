@@ -182,7 +182,8 @@ class Output(Base):
         _, (svg, _, _) = self.render()
         root = ET.fromstring(svg)
         self.assertTrue(root.tag.endswith("svg"))
-        self.assertIn("1 go<", svg)
+        self.assertIn(">go<", svg)                      # the label no longer carries the step number
+        self.assertIn(">1</text>", svg)                 # the step is a badge on the arrow
         self.assertGreaterEqual(svg.count("<polygon"), 2)
 
     def test_drawio_is_well_formed(self):
@@ -191,7 +192,7 @@ class Output(Base):
         root = ET.fromstring(xml)
         cells = root.findall(".//mxCell")
         self.assertEqual(sum(1 for c in cells if c.get("edge") == "1"), 2)
-        self.assertEqual(sum(1 for c in cells if c.get("vertex") == "1"), 4)  # three nodes and one zone
+        self.assertEqual(sum(1 for c in cells if c.get("vertex") == "1"), 6)  # three nodes, one zone, two step badges
 
     def test_cli_check_and_render(self):
         spec_path = os.path.join(self.tmp.name, "s.json")
@@ -209,6 +210,55 @@ class Output(Base):
         with open(spec_path, "w", encoding="utf-8") as fh:
             json.dump(bad, fh)
         self.assertEqual(rd.main([spec_path, "--check"]), 1)
+
+
+class ModulesAndBadges(Base):
+    def module_spec(self):
+        s = self.spec()
+        s["nodes"].append({"id": "m", "label": "Review\nQueue", "kind": "module", "at": [1, 1]})
+        s["edges"].append({"from": "a", "to": "m", "label": "check", "step": "3"})
+        return s
+
+    def test_module_node_has_no_icon_and_draws_a_box_with_its_label(self):
+        s = self.module_spec()
+        self.assertEqual(rd.validate(s)[0], [])
+        lay = rd.Layout(s)
+        svg = rd.build_svg(s, lay)[0]
+        self.assertTrue(lay.nodes["m"]["_module"])
+        self.assertIn(">Review<", svg)
+        self.assertEqual(len(lay.keepouts("m")), 1)     # the label is inside the box, so there is one keep-out
+
+    def test_module_port_sits_outside_the_box(self):
+        lay = rd.Layout(self.module_spec())
+        x0, y0, x1, y1 = lay.boxes["m"]
+        self.assertAlmostEqual(lay.port("m", "right", 0)[0], x1 + rd.GAP + 0, delta=0.5)
+        self.assertAlmostEqual(lay.port("m", "bottom", 0)[1], y1 + rd.GAP, delta=0.5)
+
+    def test_tbd_module_is_dashed(self):
+        s = self.module_spec()
+        s["nodes"][-1]["tbd"] = True
+        svg = rd.build_svg(s, rd.Layout(s))[0]
+        self.assertIn('stroke="#7D8998" stroke-width="2" stroke-dasharray="8 6"', svg)
+
+    def test_warns_on_service_icon_for_a_tbd_node_and_on_lucide(self):
+        s = self.spec()
+        s["nodes"][0]["label"] = "Queue\n(TBD)"
+        s["nodes"][0]["icon"] = "aws:sqs"
+        s["nodes"][1]["icon"] = "lucide:search"
+        text = "\n".join(rd.validate(s)[1])
+        self.assertIn("marked TBD but carries a service icon", text)
+        self.assertIn("uses a line icon", text)
+
+    def test_node_with_neither_icon_nor_module_kind_is_a_module(self):
+        s = self.spec()
+        del s["nodes"][0]["icon"]
+        self.assertEqual(rd.validate(s)[0], [])
+
+    def test_badge_is_clear_of_edge_labels(self):
+        s = self.spec()
+        lay = rd.Layout(s)
+        svg, _, warns = rd.build_svg(s, lay)
+        self.assertEqual([w for w in warns if "crowds" in w], [])
 
 
 class VisualPolish(Base):
@@ -325,6 +375,49 @@ class Icons(unittest.TestCase):
 
     def test_search(self):
         self.assertIn("aws:ml/bedrock", fetch_icons.search("bedrock"))
+
+
+class AwsSvgPack(unittest.TestCase):
+    """The aws pack is the official SVG set with service/, resource/, group/ and category/ folders."""
+    FILES = ("service/AmazonSimpleStorageService.svg", "service/AWSLambda.svg", "service/AmazonBedrock.svg",
+             "resource/Users.svg", "resource/Document.svg", "group/AWSCloudlogo.svg", "group/Region.svg",
+             "service/AmazonVirtualPrivateCloud.svg")
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.old = fetch_icons.CACHE
+        fetch_icons.CACHE = self.tmp.name
+        self.addCleanup(setattr, fetch_icons, "CACHE", self.old)
+        for rel in self.FILES:
+            path = os.path.join(self.tmp.name, "aws", rel)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "wb") as fh:
+                fh.write(b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" stroke-width="2"/>')
+
+    def test_short_names_and_product_names_resolve(self):
+        self.assertTrue(fetch_icons.resolve("aws:s3").endswith("AmazonSimpleStorageService.svg"))
+        self.assertTrue(fetch_icons.resolve("aws:lambda").endswith("AWSLambda.svg"))
+        self.assertTrue(fetch_icons.resolve("aws:bedrock").endswith("AmazonBedrock.svg"))   # Amazon prefix dropped
+        self.assertTrue(fetch_icons.resolve("aws:users").endswith(os.path.join("resource", "Users.svg")))
+
+    def test_exact_path_and_old_style_refs(self):
+        self.assertTrue(fetch_icons.resolve("aws:service/AWSLambda").endswith("AWSLambda.svg"))
+        self.assertTrue(fetch_icons.resolve("aws:compute/lambda").endswith("AWSLambda.svg"))
+
+    def test_group_icon_aliases(self):
+        self.assertTrue(fetch_icons.resolve("aws:cloud").endswith("AWSCloudlogo.svg"))
+        self.assertTrue(fetch_icons.resolve("aws:group/Region").endswith("Region.svg"))
+
+    def test_aws_icons_are_never_recolored(self):
+        spec = {"nodes": [{"id": "a", "label": "A", "icon": "aws:lambda", "at": [0, 0]},
+                          {"id": "b", "label": "B", "icon": "aws:users", "at": [1, 0]}], "edges": [{"from": "a", "to": "b", "label": "x"}]}
+        lay = rd.Layout(spec)
+        self.assertFalse(lay.nodes["a"]["_recolor"] or lay.nodes["b"]["_recolor"])
+        self.assertEqual(lay.nodes["a"]["_w"], rd.ICON)
+        self.assertEqual(lay.nodes["b"]["_w"], rd.ICON)             # service tiles and General icons share one size
+        svg = rd.build_svg(spec, lay)[0]
+        self.assertNotIn("stroke-width=\"1.6\"", svg)
 
     def test_icons_are_not_stored_in_the_skill(self):
         for dp, _, files in os.walk(SKILL):
